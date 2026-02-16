@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTF Feedback</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital@0;1&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e8e8e8;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Subtle animated background effect */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(106, 17, 203, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(37, 117, 252, 0.1) 0%, transparent 50%);
+            animation: backgroundPulse 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes backgroundPulse {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.6; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 90%;
+            max-width: 1000px;
+            text-align: center;
+            padding: 60px 40px;
+        }
+
+        .logo {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 2.5rem;
+            font-weight: normal;
+            letter-spacing: 0.15em;
+            color: #ffffff;
+            margin-bottom: 80px;
+            opacity: 0.9;
+            text-transform: uppercase;
+        }
+
+        .feedback-container {
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            font-size: 1.8rem;
+            line-height: 1.6;
+            font-weight: 300;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out, transform 1.5s ease-in-out;
+            color: #ffffff;
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+            font-style: italic;
+            padding: 0 20px;
+        }
+
+        .feedback-text.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .feedback-text.fade-out {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        /* Decorative quote marks */
+        .feedback-text::before {
+            content: '"';
+            position: absolute;
+            left: -30px;
+            top: -20px;
+            font-size: 4rem;
+            opacity: 0.3;
+            font-family: 'Libre Baskerville', serif;
+        }
+
+        .feedback-text::after {
+            content: '"';
+            position: absolute;
+            right: -30px;
+            bottom: -40px;
+            font-size: 4rem;
+            opacity: 0.3;
+            font-family: 'Libre Baskerville', serif;
+        }
+
+        /* Decorative corner elements */
+        .corner {
+            position: fixed;
+            width: 100px;
+            height: 100px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .corner.top-left {
+            top: 40px;
+            left: 40px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .corner.top-right {
+            top: 40px;
+            right: 40px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .corner.bottom-left {
+            bottom: 40px;
+            left: 40px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .corner.bottom-right {
+            bottom: 40px;
+            right: 40px;
+            border-left: none;
+            border-top: none;
+        }
+
+        /* Progress indicator */
+        .progress {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .progress-dot.active {
+            background: rgba(255, 255, 255, 0.8);
+            transform: scale(1.3);
+        }
+
+        /* Controls (subtle, appears on hover) */
+        .controls {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+
+        .controls:hover {
+            opacity: 1;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 1.8rem;
+                margin-bottom: 60px;
+            }
+
+            .feedback-text {
+                font-size: 1.3rem;
+                padding: 0 30px;
+            }
+
+            .feedback-text::before,
+            .feedback-text::after {
+                font-size: 2.5rem;
+            }
+
+            .corner {
+                width: 60px;
+                height: 60px;
+            }
+
+            .corner.top-left,
+            .corner.top-right {
+                top: 20px;
+            }
+
+            .corner.bottom-left,
+            .corner.bottom-right {
+                bottom: 20px;
+            }
+
+            .corner.top-left,
+            .corner.bottom-left {
+                left: 20px;
+            }
+
+            .corner.top-right,
+            .corner.bottom-right {
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="corner top-left"></div>
+    <div class="corner top-right"></div>
+    <div class="corner bottom-left"></div>
+    <div class="corner bottom-right"></div>
+
+    <div class="controls">
+        <button class="control-btn" id="pauseBtn">Pause</button>
+        <button class="control-btn" id="prevBtn">◀</button>
+        <button class="control-btn" id="nextBtn">▶</button>
+    </div>
+
+    <div class="container">
+        <div class="logo">By:Larm Festival</div>
+        <div class="feedback-container" id="feedbackContainer">
+            <!-- Feedback text will be inserted here -->
+        </div>
+    </div>
+
+    <div class="progress" id="progress">
+        <!-- Progress dots will be inserted here -->
+    </div>
+
+    <script>
+        const sentences = [
+            "Han ene artistverten Jørgen var ganske ufin i oppførselen, trolig pga. en tidligere hendelse mellom oss. Synes det er synd at det skal gå ut over andre",
+            "Det gjorde noko med opplevelsen at ein kjem til festival i nynorsk kommunen luster også står skiltinga på bokmål.",
+            "Prøv å nå ut endå meir til lokale? E mykje dugnadsånd i lokale folk, men trur dei ikkje heilt veit korleis ein kan vere med.",
+            "Det hadde vært flott å se flere toalettplasser i campen",
+            "Jeg kunne dele teltplugger med naboen.. så kanskje litt bedre teltplass neste år/ reguleringer ift areal/plass pr person.",
+            "Helt rått",
+            "Bare fortsett! You got this!",
+            "Tusen tusen takk <3 Eg gler meg til neste år!",
+            "💃🏽💃🏽Sandaker danseklubb kunne spilt en time til! 💃🏽💃🏽 synes det var rart å betale kostnad for partytelt, men følte det ikke ble kontroll - var også dårlig informert på nettsiden om hvordan det fungerte.",
+            "Veldig bra gjennomført! Fin og ryddig festival, til tider kanskje noe høyt foto-trykk 😅 var periodevis så mye fotografering av festivalens mange fotografer på enkeltopplevelser at det forstyrret opplevelsen litt, men forstår behovet for å dokumentere. Veldig bra gjennomført og vil definitivt tilbake!",
+            "Dere er flinke!",
+            "For en festival!! Følte meg som hjemme der 🫶🏼",
+            "Gleder meg til neste år",
+            "Alt i alt en veldig bra første opplevelse på bergtattfestivalen! Folkene, opplegget/gjennomføringen og stedet var helt topp",
+            "Det er bare gode vibes ved denne festivalen - rammene, de frivillige, det er en kultur i hele gjennomføringen som skinner gjennom. Kudos",
+            "salg av ørepropper på bergheim hadde vært nice - sette en maksgrense på deltagerne på yoga",
+            "Hadde en kjempeopplevelse av alt! Hvis det skulle være noe så kunne jeg, som nevnt, ønsket hakket mer kommersiell musikk/musikk med noe vokal på klubbkonseptet. Superfornøyd!",
+            "En bergtatt genser??? Strikkeoppskrift!",
+            "Keep doing you",
+            "Noen ganger flere ting man vil på men kolliderer med annet, kanskje litt mer pusterom mellom aktivteter & konserter som er på hver sin scene. Måtte forlate en konsert/scene før dem var slutt for å få plass til neste konsert/scene.",
+            "Kunne gjerne gått litt ned i antall festivalpass, og heller skrudd opp prisen noe.",
+            "Ros: synlig vakter, følte meg trygg",
+            "Ikke øke kapasiteten, ikke plass til flere folk! Da må evt dofasilitetene utvides enda mer. Det er så sjarmerende med litt mindre folk og å holde det «litt nede». Svært negativt at en må betale for mer og mer, eks parkering. Kjipt hvis dette blir en festival med fokus på penger heller enn frivillighet og sjarm",
+            "Flere silkeskjerf",
+            "Nei eneste jeg har å kommentere på er flere toaletter",
+            "Det var veldig pent pyntet overalt, props til frivillig teamet og hvem enn som står for de estetiske valgene",
+            "Banger festival! Imponerende hva dere får og har fått til.\n\nSkjønner godt at dere ikke kunne gjøre mer publikasjon eller avsløre at Kaizers skulle spille i kirkekonserten sikkert pga honorar på andre gigs og mye annet, men man kunne få et inntrykk at den konserten ble for \"den indre sirkel\" som visste hva det var/hadde fått hint om hva det dreide seg om og kjøpte billetter. \n\nMed det sagt: så mener jeg også at man selvfølgelig bare må tromme gjennom det når man får en slik mulighet! Men kanskje at det ble revealed litt før konsertene var (samme dag eller noe) og et antall billetter ble loddet ut/trekt så man fikk et inntrykk av noen billetter ble mer rettferdig fordelt. Bare en tanke!",
+            "Så vilt bra organisert, kan ikke applaudere dere nok! Eneste jeg gjerne skulle ønske ble forbedret, som nevnt tidligere, er flere doer. Jentedo er alltid kjipt fordi det tar laaang tid, så om man kunne satt opp flere doer inne på selve campen (ala den boksen på festivalområdet) hadde det løst mye tror jeg:-) dusj og alt sånn var 100 ganger bedre enn forventet.",
+            "Virker litt som om Max antall mennesker er oppnådd og at festivalen ikke bør bli større !",
+            "Dårlig kommunisert at campervanparkeringen låg såpass langt unna. 15 min gåtur - ingenting nevnt om at det var rett opp et fjell. Var også frustrerende å komme kl 19 på onsdag, og likevel slite med å finne plass til 5 stk telt. Alt for mange som holdt av plasser, eller ikke satte opp teltene tett nok. Men dette er neglisjerbart ift totalopplevelsen som var sykt bra:)",
+            "Toaletter på camp! Kanskje plassere noen ved inngangen f.eks? Hadde vært sosialt og gøy med fellesgrill noen timer for dagen om det hadde vært mulig :)",
+            "Lite synlighet av førstehjelp. Jeg lå syk med matforgiftning nesten hele festivalen og visste ikke hvor jeg kunne tatt kontakt for helsehjelp. Oppsøkte det ikke noe særlig da jeg ville bare ligge helt i ro, men jeg hadde nok tatt en tur for å få hjelp om jeg hadde visst hvor jeg skulle gå.",
+            "Kanskje litt bedre toalett fasiliteter",
+            "Flere utedusjer",
+            "Nei, det var egentlig skikkelig bra!",
+            "Om hovedscenen hadde vært et hakk mer intim i følelsen / smalere eller mer oppbygd der publikum sto ville det matchet festivalen bedre",
+            "BTF ❤️‍🔥❤️‍🔥❤️‍🔥",
+            "Fortsett med det helt fantastiske arbeidet",
+            "Toaletttilbudet på camp, var ofte veldig lang kø",
+            "Det hadde vært kult med et «chilleområde» med typ saccosekker eller liknende. Når det er dårlig vær, hadde det vært nice å oppholde seg i et sosialt område og ikke ligge inne i teltet. Tror også det hadde vært sosialt",
+            "Jeg har vært der hvert år, beste festivalen! Men jeg ser det er en tid for alt. Ny generasjon har ankommet, stadig færre kjente fjes. Jeg lurer på om dette var siste året for min del. Jeg tar vare på de gode minnene!",
+            "Det eneste er toalettfasiliteter, var også litt forvirring blant noen av oss nye i forhold til at den første konserten var et annet sted en selve festivalen, men vi ble opplært av noen andre k camp.",
+            "Verdens beste festival",
+            "Tusen takk for godt gjennomført festival!!",
+            "Ettersom antallet deltakere har økt markant de siste årene er det også viktig å ha tilstrekkelig beredskap og helsetilbud på plass under festivalen. Min erfaring etter at en venn trengte helsehjelp fredag kveld var at det var lite helsepersonell tilgjengelig på kvelden som kunne bistå han og ta vurderinger/gi behandling etc. I tillegg var det dårlig responstid på beredskapen da en som var med på løpetur fredagen fikk en allergisk reaksjon. Det tok lang tid før det ble sendt en bil fra festivalområdet og hentet henne, og anbulansen nådde nesten helt frem før dette skjedde. Nivået på helsetilbud og beredskap bør heves til neste år ettersom festivalen er såpass stor og det er mange deltakere. Hvis noe skjer må det være nok folk som har tilstrekkelig opplæring og det må være utarbeidet klare rutiner for hvordan denne type hendelser skal skal håndteres. Ellers topp festival!",
+            "Flere ørepropper, det gikk dessverre tomt siste dagen fikk jeg beskjed om",
+            "Alt i alt gr8 stuff! Toalett situasjonen har forbedringspotensial. Var litt lang kø inn på bergheim til tider, så nice det var dj i Hagen også.",
+            "Alt i alt gr8 stuff! Toalett situasjonen har forbedringspotensial. Var litt lang kø inn på bergheim til tider, så nice det var dj i Hagen også.",
+            "For oss som ikke bor på camp burde det finnes et eget festivalpass som er for dem som finner et annet sted å bo. Det burde generelt være flere festivalpass å velge mellom. Forstår at noen av tilbudene kun tilbys på camp, men det burde man kunne velge fra eller til. Synes også det kunne vært kommunisert litt tydeligere at det ville være egne billetter til en konsert i Dale kyrkje, det var det mange som ikke fikk med seg som hadde vært gøy å hatt mulighet til p kjøpe.",
+            "Gjør slip and slide større. Lengre bane og bedre tribune.",
+            "Gøy!",
+            "Hadde kanskje vært lurt med bark eller grus eller noe for å forhindre at alt ble gjørme",
+            "Informere at folk kan bli flinkere til å sette telt tettere på campen ettersom det har blitt flere deltakere på festivalen, men ikke så mye større campingområde :)",
+            "Litt upraktisk avstand opp til camperparkering i år. Følte gjengen som sov der oppe var mer eksludert fra campen i år enn i fjor da de fikk sove på fotballbanen/litt nærmere campen.",
+            "Hadde kommet tilbake om det ble slik som i år igjen og igjen<3",
+            "Mer kapasitet i kirken! Evt flere runder med konsert, var helt magisk (selv fra gulvet i gangen) likevel da",
+            "Litt vanskelig å forholde seg til parkering",
+            "Gjerne flere små aktiviteter på dagen som er inkludert i billett:)\n\nÅrets Bergekonsert var den BESTE 🫶",
+            "Dere burde utnytte Oslofolket med stor kjøpekraft, men passe på at det fortsatt er rimelig nok folk fra distriktene\nDere burde få flere folk fra Sogndal til å bli med, de er lættis",
+            "Ikke selg så mange billetter til størrelsen på området i dag. Campen var helt krise men det er bare å ikke bo der igjen, om jeg drar tilbake så kan jeg tenke meg at opplevelsen blir bedre",
+            "Pls flere dasser på campen",
+            "Veldig veldig gøy!!",
+            "Flere toaletter på camp:)",
+            "Eneste å utsette noe på er dokø. Elsker at det ikke er så mange der, elsker luster, elsker dere! For en fantastisk jobb!! Gleder meg til å gjøre bergtatt til tradisjon.",
+            "Ikke glass!!!",
+            "Dritbra festival! Fortsett sånn",
+            "Kanskje klubb/dj i skogen eller oppe på sætra. Dj i solnedgang utendørs",
+            "Campervanparkeringen var alt for langt unna! Skulle vært der den vanlige parkeringen var",
+            "Fortsett akkurat som dere gjør!",
+            "Litt mer sol🌞",
+            "Bedre artister, synes særlig lørdagen var skuffende",
+            "Flere toaletter og mer struktur på teltplasser, vanskelig å finne plass om en kom sent på dagen",
+            "Takknemlig for innsatsen! Veldig bra festival på tross av vær!!! Eneste forbedringspotensialet jeg ser er toalettsituasjon i camp!",
+            "Veldig gøy å se alle bildene dere legger ut på IG etter festivalen, mimre litt!!",
+            "Profesjonelt opplegg",
+            "Åpningskonserten bør satse på bra artist som «de fleste liker», burde vært bedre kommunisert at kirke konserten kun kan kjøpes fysisk på onsdagen, vi kom på torsdag og da var det umulig å finne camp plass fordi så mange hadde satt opp partytelt. Elsker dog at det er partytelt og nach osv der. Kunne ønsket mer stemning i campen egentlig, men fortsatt vanskelig for oss å få plass. Endte opp med å legge oss omtrent oppe på frokost stedet.",
+            "Helt syk lineup, imponerende",
+            "Stå på! Sykt kjekk festival",
+            "Raskere kø når jeg skulle kjøpe øl ved Bergescenen.",
+            "Likte veldig dårlig campervanparkeringen. Den var dyr og langt unna. Brukte den ikke og når alle skulle dra kjørte de fleste seg fast. Den burde heller vært på parkering A, synes det var skikkelig bortkasta penger.",
+            "Veldig bra festival!!",
+            "Veldig kjipt den største artisten (som også var litt mer «allsang») var en begrenset konsert. Det var også veldig vanskelig vite om konserten om du ikke er frivillig eller har vært der før. Ellers hadde det vært kjekt med litt flere artister som sang da dette var mest stemning. Typ Cezinando, Ka2, Emilie Nicola, Gabrielle osv osv. ikke bare DJ da dette er samme som spilles på klubb. Det var veldig gøy i hagen, men personlig kunne det vært litt flere sanger med «tekst»",
+            "20 kr for kopper er tull",
+            "Toaletter kan ikke nevnes nok ganger. ALT for få",
+            "Selv om vi bare var to på festival, følte vi oss godt tatt i mot. Som regel pleier en å være en større gjeng på camp.",
+            "Flere plasser for å sette opp partytelt.",
+            "The best festival ily",
+            "- Gammaldans var kjempegøy men vi ble litt for mange så kunne gjerne vært påmelding med maks antall, evt to kurs \n\n- Jeg som singel slet veldig med å finne meg en festivalflørt! Jeg vil si jeg er ganske tøff og prøvde meg høflig på flere med aaaalle hadde kjæreste, så det var litt nedtur. Tror det var majoriteten par og mindretall single på festivalen. Det kan jo ikke dere noe for men hadde en idé om at det kunne vært en aktivitet på starten av festivalen for single så man kunne se hvem som faktisk er up for grabs:) Typ «singelvaffel» eller «speeddating» eller «singelgåtur». Kanskje instakontoen Smingel ville kommet og hatt en aktivitet🤌🏻",
+            "Fortsett som før. Dere er rå!",
+            "Alle folka var kjempehyggelige!",
+            "Mye gjørme på siste dagen i år, så det hadde kanskje vært en ide å legge ut paller e.l. i hovedfartsårene ved mye nedbør",
+            "Nei",
+            "Det er en kostbar festival, med ekstra kostnader som dukket opp for oss som førstereisende (parkering, ekstra billetter til kirkekonsert etc). Men alt i alt en positiv opplevelse.",
+            "Dere gjør en fantastisk jobb",
+            "Det var veldig bra festival! Bare bestill flere doer så er alt good 😄",
+            "Veldig lang drikkekø på bergescenen, hadde kjøpt mer om det ikke var så lang kø",
+            "Mer allsang-faktor på Berge",
+            "Fortsett gjerne med dumplings, men mindre chilisaus neste år!",
+            "Veldig bra jobba<3",
+            "Det var kaotisk med teltplasser både for oss og flere av vennene våre som kom ila torsdagen. Mange holdt opp plasser til improviserte partytelt som ikke var partytelt og vi endte opp med en kjip setup som ødela søvnen og gikk utover dagene. Det kan ikke settes av så mange plasser til partytelt eller tillate folk til å ta opp store områder når folk som skal sove ikke får ordentlig plass. Det er kun det og toalettene som er mine store minus, ellers er absolutt alt annet store pluss ♥️🤌",
+            "Eneste er toalettfasilitetene. De var ganske dårlige. Og det var konstant kø på do i camp fra 07.00 - 03.00. Kajakkpadlingen med Landmark Adventures var dritbra, hold på det.",
+            "Tiltak for å sikre mindre gjørme ved regn. Grus, sagflis etc. på hovedstiene",
+            "Savnet Skogsrave",
+            "Kul merch. Kjempefint pyntet campområde!",
+            "Bare fortsett det gode arbeidet",
+            "Flott utført festival som ikke er som alle andre festivaler, og spesielt mtp at det åpenbart er mindre ressurser enn det mange store festivaler har. Kjempe innsats av de frivillige!\nSavnet også skogsraven i år!",
+            "Veldig bra organisert! Eneste minus var veldig lange køer til wc.",
+            "Stort sett veldig fornøyd med festivalen og imponert over det dere får til!!:)",
+            "Helstelt på camp er aldri dumt",
+            "Info på insta",
+            "Flere toaletter er eneste negative tilbakemelding.",
+            "Alt i alt, veldig fornøyd. Håper festivalen blir arrangert i mange år til:))",
+            "Lite toalettfasiliteter i camp. Ved vedvarende regn som først meldt tror jeg campen kunne blitt et gjørmebad.",
+            "Synes det var såå utrolig gøy og stas alt sammen!",
+            "Syns dere gjørre greit jeg",
+            "Campen var liten, fikk så vidt plass til teltet vårt da vi kom 20 på torsdag",
+            "Fantastisk utplukking av artister. Jeg forstår det ikke er så mye plass, men så noen biler haddde blitt ripet opp fordi det var trange parkeringsplasser så kanskje det kunne være lurt å finne noen flere løsninger til neste år",
+            "Leit at man har booket kaizers til intim konsert og ikke for alle. Mye ekstrakostnader som parkering, ( veldig dyrt) og mye dyre aktiviteter. Men skjønner også dere ikke må gå i minus :) rent personlig var fjorårets artister litt mer variert med JJ Paulo, savnet litt mer variert (rnb hiphop afrobeats). Hadde kanskje tiltrukket seg litt mer mangfoldig publikum?? Ellers 10/10!!!! Bra jobba!!",
+            "Maten var helt vilt bra.",
+            "Nice merch!",
+            "Litt lang kø på doene inne på camomområdet",
+            "Veldig bra gjennomført! Håper vi får muligheten til å komme tilbake :)",
+            "Synes dere er så flinke. Bra jobbet med festivalen. Litt uchill å snitche men dere vet det sikkert: Ganske mye drugs veldig synlig. Ikke sikkert det er så populært i dalen om de lokale plukker det opp.",
+            "Flere toaletter er det eneste som kunne vært bedre",
+            "Langt opp til caravan camp og dårlig toaletter der.",
+            "Frivillige er en resurs, vi kan gjøre enda mer",
+            "Vi likte veldig godt at vinbaren hadde ordentlige glass, men hver gang vi kom og ville kjøpe vin var de tomme for glass og ved et tidspunkt ble det ikke lenger lov med glass - vi skulle ønske at vi fikk nyte vinen i ordentlige glass istedet for plastkrusene vi fikk.\nHelt super lokasjon og bra program, tiltrekker seg skikkelig artige og greie folk!",
+            "Å faktisk ha techno på technosvømming, skuffet over musikken. Var det jeg gledet meg mest til",
+            "Det burde vært noen flere utedoer inne på campområdet slik som i fjor! Mange som ikke skjønte man kunne bruke de inne på festivalområdet, og langt å gå for de på stillecamp.\n\nImponerende hva alle dere i ledelsen får til, elsker virkelig denne festivalen❤️❤️",
+            "Neeh",
+            "Det havde været en god ide med noget træflis til at modstå al mudderet 🔥",
+            "Fine toalett på festivalcamp, men eit par festivaldoar hadde vore til stor hjelp! Evt pissoar for dei som kan nytte seg av det :)",
+            "Pliiiiis mange fler toaletter",
+            "Føler jeg utbedret det under frivillig posten",
+            "Sette tak på billettar. 1500 funkar i finvêr, men krever meir beredskap i form av strø og pallar/duk ved regnvêr slik det blei laurdag for å hindre gjørme på Roskilde-nivå. \n\nEllers heilt kanon, eg tek med meg venner som kjøper festivalpass kvart år :)",
+            "Gitt muligheten til å kjøpe billetter til Kirka for alle, og ikke bare de som var der tidlig nok til å få tak i",
+            "Kunne det vært gjort noe for å forhindre det verste av gjørmen i campområdet? Lagt ut matter eller planker man kan gå på, sånn at det går mindre utover teltene til de som hadde litt uheldig teltplassering. Samme med doene i festivalområdet. Vanskelig å unngå kanskje"
+];
+
+        let currentIndex = 0;
+        let isPaused = false;
+        let intervalId = null;
+        const fadeInDuration = 2000;  // 2 seconds fade in
+        const displayDuration = 5000; // 5 seconds visible
+        const fadeOutDuration = 2000; // 2 seconds fade out
+        const totalDuration = fadeInDuration + displayDuration + fadeOutDuration;
+
+        const container = document.getElementById('feedbackContainer');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressContainer = document.getElementById('progress');
+
+        // Shuffle array for random-like appearance
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        const shuffledSentences = shuffleArray(sentences);
+
+        // Create progress dots (max 20 for visual clarity)
+        const maxDots = Math.min(20, shuffledSentences.length);
+        for (let i = 0; i < maxDots; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'progress-dot';
+            progressContainer.appendChild(dot);
+        }
+
+        function updateProgress() {
+            const dots = progressContainer.querySelectorAll('.progress-dot');
+            const dotIndex = Math.floor((currentIndex / shuffledSentences.length) * maxDots);
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === dotIndex);
+            });
+        }
+
+        function showFeedback(index) {
+            // Remove existing text
+            const existing = container.querySelector('.feedback-text');
+            if (existing) {
+                existing.classList.add('fade-out');
+                setTimeout(() => existing.remove(), 1500);
+            }
+
+            // Create new text element
+            setTimeout(() => {
+                const textDiv = document.createElement('div');
+                textDiv.className = 'feedback-text';
+                textDiv.textContent = shuffledSentences[index];
+                container.appendChild(textDiv);
+
+                // Trigger fade in
+                setTimeout(() => {
+                    textDiv.classList.add('active');
+                }, 50);
+
+                updateProgress();
+            }, 1500);
+        }
+
+        function nextFeedback() {
+            currentIndex = (currentIndex + 1) % shuffledSentences.length;
+            showFeedback(currentIndex);
+        }
+
+        function prevFeedback() {
+            currentIndex = (currentIndex - 1 + shuffledSentences.length) % shuffledSentences.length;
+            showFeedback(currentIndex);
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? 'Play' : 'Pause';
+            
+            if (isPaused) {
+                clearInterval(intervalId);
+            } else {
+                startAnimation();
+            }
+        }
+
+        function startAnimation() {
+            if (!isPaused) {
+                intervalId = setInterval(nextFeedback, totalDuration);
+            }
+        }
+
+        // Event listeners
+        pauseBtn.addEventListener('click', togglePause);
+        prevBtn.addEventListener('click', () => {
+            clearInterval(intervalId);
+            prevFeedback();
+            if (!isPaused) startAnimation();
+        });
+        nextBtn.addEventListener('click', () => {
+            clearInterval(intervalId);
+            nextFeedback();
+            if (!isPaused) startAnimation();
+        });
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                togglePause();
+            } else if (e.key === 'ArrowLeft') {
+                clearInterval(intervalId);
+                prevFeedback();
+                if (!isPaused) startAnimation();
+            } else if (e.key === 'ArrowRight') {
+                clearInterval(intervalId);
+                nextFeedback();
+                if (!isPaused) startAnimation();
+            }
+        });
+
+        // Initialize
+        showFeedback(currentIndex);
+        startAnimation();
+    </script>
+</body>
+</html>
