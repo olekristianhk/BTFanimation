@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatesamleren – Oslo</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE   personlig, rolig samlerbok – kartet er hovedsaken
+IDEA    et tomt bykart uten navn som du fyller med blekk etter hvert
+PICTURE hele skjermen er kart; funne gater tegnes i kraftig rødt
+COLOUR  hvitt papir / nattkart, rødt blekk for funn, blått for markert gate
+TYPE    Inter Tight for tall og tittel, Inter for tekst
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#16181b);--ink:light-dark(#17191c,#eef0f2);--mute:light-dark(#5d646c,#9aa3ad);
+  --line:light-dark(#e3e6ea,#2b2f35);--soft:light-dark(#f3f4f6,#1f2226);
+  --red:light-dark(#d81e14,#ff4d3d);--blue:light-dark(#1f5fd6,#5b9bff);--ok:light-dark(#1d7a3a,#4cc27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;background:var(--soft)}
+.leaflet-container{font:inherit;background:var(--soft)}
+#panel{position:fixed;left:16px;top:16px;width:370px;max-height:calc(100% - 32px);display:flex;flex-direction:column;
+  background:var(--bg);border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.18),0 1px 3px rgb(0 0 0/.12);z-index:1000;overflow:hidden}
+.top{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+h1{font:700 22px/1.1 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+.score{display:flex;align-items:baseline;gap:8px;margin-top:14px}
+#count{font:700 clamp(40px,6vw,52px)/1 "Inter Tight",Inter,sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
+.of{color:var(--mute);font-size:15px;white-space:nowrap}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .4s}
+#meta{margin:6px 0 0;font-size:13px;color:var(--mute)}
+form{padding:14px 20px 4px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+#prompt.sel{color:var(--blue)}
+.row{display:flex;gap:8px}
+input[type=text],input[type=search]{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible,.btn:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+button,.btn{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+button:hover,.btn:hover{background:var(--soft)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.primary:hover{opacity:.88;background:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+#msg{padding:4px 20px 0;min-height:30px;font-size:15px}
+#msg .new{color:var(--ok);font-weight:600}
+#msg .old{color:var(--mute)}
+#msg .miss{color:var(--red)}
+#msg .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+#msg .chips button{min-height:36px;font-weight:500}
+#selbar{display:none;gap:8px;padding:6px 20px 0}
+#selbar.on{display:flex}
+details{border-top:1px solid var(--line);margin-top:10px;display:flex;flex-direction:column;min-height:0;flex:1}
+details[open]{overflow:hidden}
+summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
+.lwrap{padding:0 20px;overflow:auto;max-height:34vh}
+#filter{min-height:38px;padding:7px 10px;font-size:15px;margin-bottom:6px}
+#list{list-style:none;margin:0;padding:0 0 8px}
+#list li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+#list li button{border:0;min-height:38px;padding:0;background:none;font-weight:500}
+#list .nm{flex:1;justify-content:flex-start;text-align:left;white-space:normal}
+#list time{font-size:13px;color:var(--mute);white-space:nowrap}
+#list .x{width:32px;color:var(--mute);font-size:18px}
+#list .empty{color:var(--mute);font-size:14px;padding:8px 0;border:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px 14px;border-top:1px solid var(--line)}
+.tools .btn{margin:0}
+.tools button,.tools .btn{min-height:38px;font-size:13px;font-weight:500;padding:0 10px}
+.tools [aria-pressed=true]{background:var(--soft);border-color:var(--mute)}
+#loader{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px)}
+#loader.hide{display:none}
+.lbox{max-width:420px;margin:16px;padding:24px;background:var(--bg);border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.2)}
+.lbox h2{font:700 22px/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 8px}
+.lbox p{margin:0 0 8px;color:var(--mute)}
+#ltext{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:12px}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.bar i{transition:none}}
+.leaflet-popup-content{font:15px/1.4 Inter,sans-serif;margin:10px 14px}
+.leaflet-popup-content b{font-weight:600}
+.leaflet-popup-content small{color:#666}
+@media(max-width:600px){
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:52%;border-radius:14px 14px 0 0}
+  .top{padding:12px 16px 10px}.score{margin-top:6px}h1{font-size:18px}.sub{display:none}
+  #count{font-size:34px}form{padding:10px 16px 2px}#msg,#selbar,summary,.lwrap,.tools{padding-left:16px;padding-right:16px}
+  #panel{overflow:auto}details[open]{overflow:visible}.lwrap{max-height:none}
+  .leaflet-top.leaflet-left{top:0}
+}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Kart over Oslo uten gatenavn"></div>
+
+<aside id="panel">
+  <div class="top">
+    <h1>Gatesamleren</h1>
+    <p class="sub">Oslo, uten navn – skriv dem inn fra hukommelsen</p>
+    <div class="score"><span id="count">0</span><span class="of">av <span id="total">–</span> gater</span></div>
+    <div class="bar"><i id="barfill"></i></div>
+    <p id="meta">Henter gatenettet …</p>
+  </div>
+  <form id="guess" autocomplete="off">
+    <label for="name" id="prompt">Skriv inn et gatenavn</label>
+    <div class="row">
+      <input id="name" type="text" spellcheck="false" autocapitalize="words" placeholder="f.eks. Thorvald Meyers gate" disabled>
+      <button type="submit" class="primary" id="go" disabled>Legg til</button>
+    </div>
+  </form>
+  <div id="selbar"><button id="reveal" type="button">Vis navnet</button><button id="unsel" type="button">Avbryt markering</button></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <details id="lw" open>
+    <summary>Samlingen din (<span id="lcount">0</span>)</summary>
+    <div class="lwrap">
+      <input id="filter" type="search" placeholder="Søk i samlingen" aria-label="Søk i samlingen">
+      <ol id="list"></ol>
+    </div>
+  </details>
+  <div class="tools">
+    <button id="ghost" type="button" aria-pressed="false">Vis alle gater</button>
+    <button id="exp" type="button">Eksporter</button>
+    <label class="btn" for="imp">Importer</label><input id="imp" type="file" accept=".json,.txt,.csv,text/plain" hidden>
+    <button id="refresh" type="button">Oppdater kartdata</button>
+  </div>
+</aside>
+
+<div id="loader">
+  <div class="lbox">
+    <div class="spin" id="spin"></div>
+    <h2>Henter Oslos gatenett</h2>
+    <p>Første gang lastes alle navngitte gater i Oslo ned fra OpenStreetMap. Det tar gjerne et halvt til to minutter, og lagres så i nettleseren din.</p>
+    <p id="ltext">Kobler til …</p>
+    <button id="retry" class="primary" type="button" hidden>Prøv igjen</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DATA_VERSION = 1;
+const SERVERS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+];
+const HW = 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|road|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link';
+const QUERY = `[out:json][timeout:180];area["boundary"="administrative"]["name"="Oslo"]["admin_level"~"^(4|7)$"]->.a;way["highway"~"^(${HW})$"]["name"](area.a);out geom qt;`;
+const STORE_KEY = 'gatesamler.funn.v1';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
+const RED = dark ? '#ff4d3d' : '#d81e14', BLUE = dark ? '#5b9bff' : '#1f5fd6';
+
+/* ---------- lagring ---------- */
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('gatesamler', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => res(q && q.result);
+      tx.onerror = () => rej(tx.error);
+    };
+  });
+}
+const dbGet = k => idb('readonly', s => s.get(k)).catch(() => null);
+const dbPut = (k, v) => idb('readwrite', s => s.put(v, k)).catch(() => {});
+function loadFound(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
+function saveFound(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(found)); } catch {} dbPut('funn', found); }
+
+/* ---------- navnenøkler ---------- */
+function key(s){
+  return s.toLowerCase().normalize('NFD').replace(/(?!̊)[̀-ͯ]/g, '').normalize('NFC')
+    .replace(/aa/g, 'å')
+    .replace(/\bst\.?\s+/g, 'sankt ')
+    .replace(/gt\.?(?=\s|$)/g, 'gate').replace(/vn\.?(?=\s|$)/g, 'veien').replace(/\bpl\.?(?=\s|$)/g, 'plass')
+    .replace(/gata(?=\s|$)/g, 'gate').replace(/vegen(?=\s|$)/g, 'veien').replace(/veg(?=\s|$)/g, 'vei')
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+function lev(a, b, max){
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++){
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < best) best = cur[j];
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/* ---------- tilstand ---------- */
+let streets = [], byKey = new Map(), byName = new Map(), found = loadFound();
+let selected = null, selLayer = null, flashLayer = null, ghostOn = false;
+const foundLayers = new Map();
+
+/* ---------- kart ---------- */
+const map = L.map('map', {zoomControl: true, preferCanvas: true}).setView([59.925, 10.76], 12);
+L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark' : 'light'}_nolabels/{z}/{x}/{y}{r}.png`, {
+  subdomains: 'abcd', maxZoom: 20,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+}).addTo(map);
+if (innerWidth > 600) map.zoomControl.setPosition('topright');
+const hitR = L.canvas({padding: .3, tolerance: 7}), drawR = hitR;
+const ghostG = L.layerGroup(), foundG = L.layerGroup().addTo(map), hitG = L.layerGroup().addTo(map);
+
+/* ---------- henting ---------- */
+function setLoad(t){ $('ltext').textContent = t; }
+async function download(){
+  let last;
+  for (const url of SERVERS){
+    const host = new URL(url).host;
+    try {
+      setLoad(`Spør ${host} …`);
+      const r = await fetch(url, {method: 'POST', body: new URLSearchParams({data: QUERY})});
+      if (!r.ok) throw new Error(`${host} svarte ${r.status}`);
+      const reader = r.body.getReader(), parts = []; let n = 0;
+      for (;;){
+        const {done, value} = await reader.read();
+        if (done) break;
+        parts.push(value); n += value.length;
+        setLoad(`Laster ned … ${(n / 1e6).toFixed(1).replace('.', ',')} MB`);
+      }
+      setLoad('Bygger gatelisten …');
+      const j = JSON.parse(await new Blob(parts).text());
+      if (!j.elements || !j.elements.length) throw new Error(`${host} ga et tomt svar`);
+      return build(j.elements);
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+function build(els){
+  const m = new Map();
+  for (const w of els){
+    const name = w.tags && w.tags.name && w.tags.name.trim();
+    if (!name || !w.geometry) continue;
+    const pts = w.geometry.filter(Boolean).map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5)]);
+    if (pts.length < 2) continue;
+    if (!m.has(name)) m.set(name, {n: name, s: []});
+    m.get(name).s.push(pts);
+  }
+  return {v: DATA_VERSION, t: Date.now(), streets: [...m.values()]};
+}
+function meters(segs){
+  let L = 0;
+  for (const p of segs) for (let i = 1; i < p.length; i++){
+    const a = p[i - 1], b = p[i];
+    L += Math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
+  }
+  return L;
+}
+
+/* ---------- oppsett ---------- */
+function prepare(data){
+  streets = data.streets.map(s => ({n: s.n, s: s.s, k: key(s.n), m: meters(s.s)}))
+    .sort((a, b) => a.n.localeCompare(b.n, 'nb'));
+  byKey.clear(); byName.clear();
+  for (const s of streets){
+    byName.set(s.n, s);
+    if (!byKey.has(s.k)) byKey.set(s.k, []);
+    byKey.get(s.k).push(s);
+  }
+  hitG.clearLayers(); ghostG.clearLayers(); foundG.clearLayers(); foundLayers.clear();
+  for (const s of streets){
+    const h = L.polyline(s.s, {renderer: hitR, weight: 12, opacity: 0});
+    h.on('click', e => { L.DomEvent.stop(e); clickStreet(s, e.latlng); });
+    hitG.addLayer(h);
+    ghostG.addLayer(L.polyline(s.s, {renderer: drawR, weight: 1.6, color: dark ? '#7d8691' : '#8b939c', opacity: .7, interactive: false}));
+  }
+  for (const n in found) if (byName.has(n)) drawFound(byName.get(n));
+  const d = new Date(data.t);
+  $('meta').dataset.t = `Kartdata fra OpenStreetMap, hentet ${d.toLocaleDateString('nb-NO')}`;
+  $('name').disabled = $('go').disabled = false;
+  render();
+}
+function drawFound(s){
+  if (foundLayers.has(s.n)) return;
+  const l = L.polyline(s.s, {renderer: drawR, weight: 4, color: RED, opacity: .95, lineCap: 'round', interactive: false});
+  foundLayers.set(s.n, l); foundG.addLayer(l);
+}
+
+/* ---------- visning ---------- */
+const fmt = new Intl.NumberFormat('nb-NO');
+function render(){
+  const total = streets.length, names = Object.keys(found);
+  const have = names.filter(n => byName.has(n));
+  const km = have.reduce((a, n) => a + byName.get(n).m, 0) / 1000;
+  const allKm = streets.reduce((a, s) => a + s.m, 0) / 1000;
+  const pct = total ? have.length / total * 100 : 0;
+  $('count').textContent = fmt.format(have.length);
+  $('total').textContent = total ? fmt.format(total) : '–';
+  $('barfill').style.width = pct + '%';
+  $('meta').textContent = total
+    ? `${pct.toLocaleString('nb-NO', {maximumFractionDigits: 1})} % · ${fmt.format(Math.round(km))} av ${fmt.format(Math.round(allKm))} km gate`
+    : 'Henter gatenettet …';
+  $('meta').title = $('meta').dataset.t || '';
+  $('lcount').textContent = fmt.format(names.length);
+  renderList();
+}
+function renderList(){
+  const f = key($('filter').value || '');
+  const items = Object.entries(found).filter(([n]) => !f || key(n).includes(f)).sort((a, b) => b[1] - a[1]);
+  const ol = $('list');
+  ol.textContent = '';
+  if (!items.length){
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = Object.keys(found).length ? 'Ingen treff i samlingen.' : 'Ingen gater ennå. Skriv inn den første!';
+    ol.append(li); return;
+  }
+  const df = new Intl.DateTimeFormat('nb-NO', {day: 'numeric', month: 'short'});
+  for (const [n, t] of items.slice(0, 400)){
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.className = 'nm'; b.type = 'button'; b.textContent = n;
+    if (!byName.has(n)) b.title = 'Finnes ikke i kartdataene lenger';
+    b.onclick = () => { const s = byName.get(n); if (s) show([s]); };
+    const tm = document.createElement('time'); tm.textContent = df.format(new Date(t));
+    const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '×';
+    x.title = x.ariaLabel = `Fjern ${n} fra samlingen`;
+    x.onclick = () => remove(n);
+    li.append(b, tm, x); ol.append(li);
+  }
+}
+function say(parts){
+  const box = $('msg'); box.textContent = '';
+  for (const p of [].concat(parts)) box.append(p);
+}
+function span(text, cls){ const s = document.createElement('span'); s.textContent = text; if (cls) s.className = cls; return s; }
+
+function show(list, flashIt = true){
+  const b = L.latLngBounds(list.flatMap(s => s.s.flat()));
+  map.flyToBounds(b, {maxZoom: 16, padding: [40, 40], paddingTopLeft: innerWidth > 600 ? [400, 40] : [20, 20], duration: .8});
+  if (!flashIt) return;
+  if (flashLayer) map.removeLayer(flashLayer);
+  flashLayer = L.layerGroup(list.map(s => L.polyline(s.s, {renderer: drawR, weight: 10, color: RED, opacity: .35, interactive: false}))).addTo(map);
+  const fl = flashLayer;
+  setTimeout(() => { if (flashLayer === fl){ map.removeLayer(fl); flashLayer = null; } }, 2600);
+}
+
+/* ---------- samle ---------- */
+function add(list){
+  const now = Date.now();
+  for (const s of list){ found[s.n] = now; drawFound(s); }
+  saveFound(); render();
+}
+function remove(n){
+  delete found[n];
+  const l = foundLayers.get(n); if (l){ foundG.removeLayer(l); foundLayers.delete(n); }
+  saveFound(); render();
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Angre';
+  const was = Date.now();
+  b.onclick = () => { found[n] = was; if (byName.has(n)) drawFound(byName.get(n)); saveFound(); render(); say(span(`${n} er tilbake i samlingen.`, 'old')); };
+  say([span(`Fjernet ${n}. `, 'old'), b]);
+}
+function suggestions(k){
+  const max = k.length < 6 ? 1 : k.length < 12 ? 2 : 3, out = [];
+  for (const [kk, list] of byKey){
+    let d = lev(k, kk, max);
+    if (d > max && k.length >= 5 && kk.startsWith(k) && kk.length - k.length <= 7) d = max;
+    if (d <= max) out.push([d, list[0]]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 4).map(x => x[1]);
+}
+function guess(raw){
+  const q = raw.trim(); if (!q) return;
+  const k = key(q), hits = byKey.get(k);
+  if (hits){
+    const fresh = hits.filter(s => !(s.n in found));
+    const sel = selected, hitSel = sel && hits.includes(sel);
+    if (fresh.length){
+      add(fresh);
+      say([span(hitSel ? 'Riktig! ' : 'Ny gate: ', 'new'), span(fresh.map(s => s.n).join(', ')),
+           ...(sel && !hitSel ? [span(' – men den markerte gaten heter noe annet.', 'old')] : [])]);
+    } else {
+      say(span(`Den har du allerede: ${hits[0].n}`, 'old'));
+    }
+    if (hitSel || !sel){ clearSel(); show(hits); }
+    $('name').value = '';
+    return;
+  }
+  const sug = suggestions(k);
+  if (!sug.length){ say(span(`Fant ingen gate i Oslo som heter «${q}».`, 'miss')); return; }
+  const chips = document.createElement('div'); chips.className = 'chips';
+  for (const s of sug){
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = s.n + (s.n in found ? ' (har du)' : '');
+    b.onclick = () => { $('name').value = s.n; guess(s.n); $('name').focus(); };
+    chips.append(b);
+  }
+  const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Nei';
+  no.onclick = () => { say(''); $('name').select(); };
+  chips.append(no);
+  say([span(`Ikke helt. Mente du:`, 'miss'), chips]);
+}
+
+/* ---------- klikk i kartet ---------- */
+function clickStreet(s, at){
+  if (s.n in found){
+    const d = new Date(found[s.n]).toLocaleDateString('nb-NO', {day: 'numeric', month: 'long', year: 'numeric'});
+    const el = document.createElement('div');
+    el.append(Object.assign(document.createElement('b'), {textContent: s.n}), document.createElement('br'),
+      Object.assign(document.createElement('small'), {textContent: `Samlet ${d} · ${fmt.format(Math.round(s.m))} m`}));
+    L.popup().setLatLng(at).setContent(el).openOn(map);
+    return;
+  }
+  map.closePopup();
+  select(s);
+}
+function select(s){
+  clearSel();
+  selected = s;
+  selLayer = L.layerGroup(s.s.map(p => L.polyline(p, {renderer: drawR, weight: 6, color: BLUE, dashArray: '10 7', lineCap: 'round', interactive: false}))).addTo(map);
+  $('prompt').textContent = 'Hva heter den markerte gaten?'; $('prompt').classList.add('sel');
+  $('selbar').classList.add('on');
+  say('');
+  $('name').focus();
+}
+function clearSel(){
+  if (selLayer) map.removeLayer(selLayer);
+  selLayer = selected = null;
+  $('prompt').textContent = 'Skriv inn et gatenavn'; $('prompt').classList.remove('sel');
+  $('selbar').classList.remove('on');
+}
+
+/* ---------- eksport / import ---------- */
+function exportFound(){
+  const data = JSON.stringify({app: 'gatesamleren', eksportert: new Date().toISOString(), funn: found}, null, 1);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
+  const d = new Date();
+  a.download = `gatesamling-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function importFile(file){
+  const text = await file.text();
+  let added = 0; const unknown = [];
+  let obj = null; try { obj = JSON.parse(text); } catch {}
+  if (obj && obj.funn && typeof obj.funn === 'object'){
+    for (const [n, t] of Object.entries(obj.funn)) if (!(n in found)){ found[n] = +t || Date.now(); added++; if (byName.has(n)) drawFound(byName.get(n)); }
+  } else {
+    const now = Date.now();
+    for (const line of text.split(/[\r\n;]+/)){
+      const q = line.replace(/^[\s\d.)\-*]+/, '').split(/[,\t]/)[0].trim(); if (!q) continue;
+      const hits = byKey.get(key(q));
+      if (!hits){ unknown.push(q); continue; }
+      for (const s of hits) if (!(s.n in found)){ found[s.n] = now; drawFound(s); added++; }
+    }
+  }
+  saveFound(); render();
+  const parts = [span(`Importerte ${added} gater.`, 'new')];
+  if (unknown.length) parts.push(span(` Kjente ikke igjen ${unknown.length}: ${unknown.slice(0, 12).join(', ')}${unknown.length > 12 ? ' …' : ''}`, 'miss'));
+  say(parts);
+}
+
+/* ---------- hendelser ---------- */
+$('guess').addEventListener('submit', e => { e.preventDefault(); guess($('name').value); });
+$('filter').addEventListener('input', renderList);
+$('reveal').onclick = () => { if (selected) say([span('Det er ', 'old'), span(selected.n), span('. Skriv den inn for å samle den.', 'old')]); $('name').focus(); };
+$('unsel').onclick = () => { clearSel(); say(''); };
+map.on('click', () => { if (selected){ clearSel(); say(''); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && selected){ clearSel(); say(''); } });
+$('ghost').onclick = () => {
+  ghostOn = !ghostOn; $('ghost').setAttribute('aria-pressed', ghostOn);
+  if (ghostOn){ ghostG.addTo(map); foundG.remove(); foundG.addTo(map); } else map.removeLayer(ghostG);
+};
+$('exp').onclick = exportFound;
+$('imp').onchange = e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; };
+$('refresh').onclick = () => fetchAndStore(true);
+$('retry').onclick = () => fetchAndStore(true);
+
+async function fetchAndStore(manual){
+  $('loader').classList.remove('hide'); $('retry').hidden = true; $('spin').hidden = false;
+  try {
+    const data = await download();
+    await dbPut('gater', data);
+    prepare(data);
+    $('loader').classList.add('hide');
+    if (manual) say(span(`Kartdata oppdatert: ${fmt.format(streets.length)} gater.`, 'new'));
+  } catch (e){
+    $('spin').hidden = true;
+    setLoad(`Klarte ikke å hente data (${e.message || e}). Sjekk nettforbindelsen og prøv igjen om litt.`);
+    $('retry').hidden = false;
+    if (streets.length){ $('retry').textContent = 'Prøv igjen'; $('loader').onclick = ev => { if (ev.target.id === 'loader') $('loader').classList.add('hide'); }; }
+  }
+}
+
+(async () => {
+  const idbFound = await dbGet('funn');
+  if (idbFound && typeof idbFound === 'object' && !Object.keys(found).length) found = idbFound;
+  render();
+  const cached = await dbGet('gater');
+  if (cached && cached.v === DATA_VERSION && cached.streets && cached.streets.length){
+    prepare(cached); $('loader').classList.add('hide');
+  } else fetchAndStore(false);
+})();
+}
+</script>
+</body>
+</html>
