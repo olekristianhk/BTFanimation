@@ -13,7 +13,7 @@
 VOICE   personlig, rolig samlerbok – kartet er hovedsaken
 IDEA    et tomt bykart uten navn som du fyller med blekk etter hvert
 PICTURE hele skjermen er kart; funne gater tegnes i kraftig rødt
-COLOUR  hvitt papir / nattkart, rødt blekk for funn, blått for markert gate
+COLOUR  hvitt papir / nattkart, rødt blekk for funn, blått for markering og områder
 TYPE    Inter Tight for tall og tittel, Inter for tekst
 */
 :root{color-scheme:light dark;
@@ -31,35 +31,49 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-se
 .top{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
 h1{font:700 22px/1.1 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.01em}
 .sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+.areas{margin-top:12px}
+.areas .row{align-items:center}
+.areas .row button{flex:none}
+select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.mini{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.mini[hidden]{display:none}
+.mini button{min-height:34px;font-size:13px;font-weight:500;padding:0 10px}
 .score{display:flex;align-items:baseline;gap:8px;margin-top:14px}
 #count{font:700 clamp(40px,6vw,52px)/1 "Inter Tight",Inter,sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
-.of{color:var(--mute);font-size:15px;white-space:nowrap}
+.of{color:var(--mute);font-size:15px}
 .bar{height:6px;background:var(--soft);border-radius:3px;margin-top:10px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .4s}
 #meta{margin:6px 0 0;font-size:13px;color:var(--mute)}
+#meta b{color:var(--ok)}
 form{padding:14px 20px 4px}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 #prompt.sel{color:var(--blue)}
 .row{display:flex;gap:8px}
 input[type=text],input[type=search]{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
-input:focus-visible,button:focus-visible,.btn:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+input:focus-visible,select:focus-visible,button:focus-visible,.btn:focus-within{outline:2px solid var(--blue);outline-offset:1px}
 button,.btn{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 button:hover,.btn:hover{background:var(--soft)}
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.primary:hover{opacity:.88;background:var(--ink)}
+button.danger{color:var(--red);border-color:var(--red)}
 button:disabled{opacity:.45;cursor:default}
+#practice{padding:6px 20px 0}
+#practice button{border:0;padding:0;min-height:36px;background:none;color:var(--blue);font-weight:600}
+#practice button:hover{text-decoration:underline}
 #msg{padding:4px 20px 0;min-height:30px;font-size:15px}
 #msg .new{color:var(--ok);font-weight:600}
 #msg .old{color:var(--mute)}
 #msg .miss{color:var(--red)}
 #msg .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
 #msg .chips button{min-height:36px;font-weight:500}
-#selbar{display:none;gap:8px;padding:6px 20px 0}
+#selbar{display:none;gap:8px;padding:6px 20px 0;flex-wrap:wrap}
 #selbar.on{display:flex}
+#selbar button{min-height:38px;font-size:13px}
+#panel.selecting #practice{display:none}
 details{border-top:1px solid var(--line);margin-top:10px;display:flex;flex-direction:column;min-height:0;flex:1}
 details[open]{overflow:hidden}
 summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
-.lwrap{padding:0 20px;overflow:auto;max-height:34vh}
+.lwrap{padding:0 20px;overflow:auto;max-height:30vh}
 #filter{min-height:38px;padding:7px 10px;font-size:15px;margin-bottom:6px}
 #list{list-style:none;margin:0;padding:0 0 8px}
 #list li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
@@ -72,6 +86,19 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
 .tools .btn{margin:0}
 .tools button,.tools .btn{min-height:38px;font-size:13px;font-weight:500;padding:0 10px}
 .tools [aria-pressed=true]{background:var(--soft);border-color:var(--mute)}
+#drawbar{padding:16px 20px 18px;display:grid;gap:12px}
+#drawbar[hidden]{display:none}
+#drawbar h2{font:700 18px/1.2 "Inter Tight",Inter,sans-serif;margin:0}
+#drawbar p{margin:0;font-size:14px;color:var(--mute)}
+#drawCount{color:var(--ink)!important;font-weight:600}
+#drawbar label{margin:0 0 -6px}
+#drawbar .row{flex-wrap:wrap}
+#panel.drawing :is(.areas,.score,.bar,#meta,#guess,#practice,#selbar,#msg,details,.tools){display:none!important}
+#panel.drawing .top{border:0;padding-bottom:0}
+.vtx{background:#fff;border:3px solid #1f5fd6;border-radius:50%;box-shadow:0 1px 4px rgb(0 0 0/.35);cursor:move}
+.vtx.first{background:#1f5fd6}
+.mid{background:#1f5fd6;opacity:.5;border:2px solid #fff;border-radius:50%;cursor:copy}
+.mid:hover{opacity:.9}
 #loader{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px)}
 #loader.hide{display:none}
 .lbox{max-width:420px;margin:16px;padding:24px;background:var(--bg);border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.2)}
@@ -85,10 +112,11 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
 .leaflet-popup-content b{font-weight:600}
 .leaflet-popup-content small{color:#666}
 @media(max-width:600px){
-  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:52%;border-radius:14px 14px 0 0}
-  .top{padding:12px 16px 10px}.score{margin-top:6px}h1{font-size:18px}.sub{display:none}
-  #count{font-size:34px}form{padding:10px 16px 2px}#msg,#selbar,summary,.lwrap,.tools{padding-left:16px;padding-right:16px}
-  #panel{overflow:auto}details[open]{overflow:visible}.lwrap{max-height:none}
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:55%;border-radius:14px 14px 0 0;overflow:auto}
+  .top{padding:12px 16px 10px}.score{margin-top:8px}h1{font-size:18px}.sub{display:none}.areas{margin-top:8px}
+  #count{font-size:34px}form{padding:10px 16px 2px}
+  #msg,#selbar,#practice,summary,.lwrap,.tools,#drawbar{padding-left:16px;padding-right:16px}
+  details{flex:none}details[open]{overflow:visible}.lwrap{max-height:none}
   .leaflet-top.leaflet-left{top:0}
 }
 </style>
@@ -100,10 +128,35 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
   <div class="top">
     <h1>Gatesamleren</h1>
     <p class="sub">Oslo, uten navn – skriv dem inn fra hukommelsen</p>
-    <div class="score"><span id="count">0</span><span class="of">av <span id="total">–</span> gater</span></div>
+    <div class="areas">
+      <div class="row">
+        <select id="area" aria-label="Velg område"><option value="">Hele Oslo</option></select>
+        <button id="newArea" type="button">Tegn område</button>
+      </div>
+      <div class="mini" id="areaTools" hidden>
+        <button id="fitArea" type="button">Vis hele området</button>
+        <button id="editArea" type="button">Endre</button>
+        <button id="delArea" type="button">Slett</button>
+      </div>
+    </div>
+    <div class="score"><span id="count">0</span><span class="of">av <span id="total">–</span> gater<span id="where"></span></span></div>
     <div class="bar"><i id="barfill"></i></div>
     <p id="meta">Henter gatenettet …</p>
   </div>
+
+  <div id="drawbar" hidden>
+    <h2 id="drawTitle">Tegn et område</h2>
+    <p>Klikk i kartet for å sette hjørnene, for eksempel i hvert gatekryss rundt området. Dra et hjørne for å flytte det, klikk på en liten prikk midt på en kant for å legge til et hjørne, og dobbeltklikk et hjørne for å fjerne det.</p>
+    <p id="drawCount">Ingen hjørner ennå.</p>
+    <label for="areaName">Navn på området</label>
+    <input id="areaName" type="text" placeholder="f.eks. Torshov" maxlength="60">
+    <div class="row">
+      <button id="saveDraw" type="button" class="primary" disabled>Lagre område</button>
+      <button id="undoPt" type="button">Angre hjørne</button>
+      <button id="cancelDraw" type="button">Avbryt</button>
+    </div>
+  </div>
+
   <form id="guess" autocomplete="off">
     <label for="name" id="prompt">Skriv inn et gatenavn</label>
     <div class="row">
@@ -111,10 +164,15 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
       <button type="submit" class="primary" id="go" disabled>Legg til</button>
     </div>
   </form>
-  <div id="selbar"><button id="reveal" type="button">Vis navnet</button><button id="unsel" type="button">Avbryt markering</button></div>
+  <div id="practice"><button id="quiz" type="button">Øv: vis meg en gate jeg mangler</button></div>
+  <div id="selbar">
+    <button id="reveal" type="button">Vis navnet</button>
+    <button id="next" type="button">Ny gate</button>
+    <button id="unsel" type="button">Avbryt</button>
+  </div>
   <div id="msg" role="status" aria-live="polite"></div>
   <details id="lw" open>
-    <summary>Samlingen din (<span id="lcount">0</span>)</summary>
+    <summary><span id="lhead">Samlingen din</span> (<span id="lcount">0</span>)</summary>
     <div class="lwrap">
       <input id="filter" type="search" placeholder="Søk i samlingen" aria-label="Søk i samlingen">
       <ol id="list"></ol>
@@ -150,9 +208,10 @@ const SERVERS = [
 ];
 const HW = 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|road|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link';
 const QUERY = `[out:json][timeout:180];area["boundary"="administrative"]["name"="Oslo"]["admin_level"~"^(4|7)$"]->.a;way["highway"~"^(${HW})$"]["name"](area.a);out geom qt;`;
-const STORE_KEY = 'gatesamler.funn.v1';
+const STORE_KEY = 'gatesamler.funn.v1', AREA_KEY = 'gatesamler.omrader.v1';
 const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
 const RED = dark ? '#ff4d3d' : '#d81e14', BLUE = dark ? '#5b9bff' : '#1f5fd6';
+const wide = () => innerWidth > 600;
 
 /* ---------- lagring ---------- */
 function idb(mode, fn){
@@ -169,8 +228,10 @@ function idb(mode, fn){
 }
 const dbGet = k => idb('readonly', s => s.get(k)).catch(() => null);
 const dbPut = (k, v) => idb('readwrite', s => s.put(v, k)).catch(() => {});
-function loadFound(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
+function readLS(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }
 function saveFound(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(found)); } catch {} dbPut('funn', found); }
+function areaData(){ return {list: areas.list.map(({mem, ...r}) => r), active: areas.active}; }
+function saveAreas(){ const d = areaData(); try { localStorage.setItem(AREA_KEY, JSON.stringify(d)); } catch {} dbPut('omrader', d); }
 
 /* ---------- navnenøkler ---------- */
 function key(s){
@@ -197,8 +258,9 @@ function lev(a, b, max){
 }
 
 /* ---------- tilstand ---------- */
-let streets = [], byKey = new Map(), byName = new Map(), found = loadFound();
-let selected = null, selLayer = null, flashLayer = null, ghostOn = false;
+let streets = [], byKey = new Map(), byName = new Map(), found = readLS(STORE_KEY, {});
+let areas = readLS(AREA_KEY, {list: [], active: ''});
+let selected = null, selLayer = null, flashLayer = null, ghostOn = false, quiz = false, draw = null, areaLayer = null;
 const foundLayers = new Map();
 
 /* ---------- kart ---------- */
@@ -207,9 +269,10 @@ L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark' : 'light'}_nolabe
   subdomains: 'abcd', maxZoom: 20,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
 }).addTo(map);
-if (innerWidth > 600) map.zoomControl.setPosition('topright');
-const hitR = L.canvas({padding: .3, tolerance: 7}), drawR = hitR;
-const ghostG = L.layerGroup(), foundG = L.layerGroup().addTo(map), hitG = L.layerGroup().addTo(map);
+if (wide()) map.zoomControl.setPosition('topright');
+const R = L.canvas({padding: .3, tolerance: 7});
+const ghostG = L.layerGroup(), foundG = L.layerGroup().addTo(map), hitG = L.layerGroup().addTo(map), drawG = L.layerGroup().addTo(map);
+const fitOpts = max => ({maxZoom: max, padding: [40, 40], paddingTopLeft: wide() ? [410, 40] : [20, 20], paddingBottomRight: wide() ? [40, 40] : [20, innerHeight * .5]});
 
 /* ---------- henting ---------- */
 function setLoad(t){ $('ltext').textContent = t; }
@@ -256,10 +319,90 @@ function meters(segs){
   }
   return L;
 }
+function bbox(segs){
+  const b = [90, 180, -90, -180];
+  for (const p of segs) for (const [la, lo] of p){
+    if (la < b[0]) b[0] = la; if (lo < b[1]) b[1] = lo; if (la > b[2]) b[2] = la; if (lo > b[3]) b[3] = lo;
+  }
+  return b;
+}
+
+/* ---------- områder: hvilke gater er innenfor? ---------- */
+// En gate teller med når minst 25 m av den (eller halve gaten, om den er kort) ligger
+// inne i området eller innen 15 m fra kanten. Da kommer gatene du tegner langs med,
+// mens tverrgater som bare stikker innom kanten holdes utenfor.
+function members(pts){
+  const out = new Set();
+  if (!pts || pts.length < 3 || !streets.length) return out;
+  const kx = Math.cos(pts[0][0] * Math.PI / 180) * 111320, ky = 111320, BUF = 15;
+  const P = pts.map(([la, lo]) => [lo * kx, la * ky]);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of P){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  x0 -= BUF; y0 -= BUF; x1 += BUF; y1 += BUF;
+  const inside = (x, y) => {
+    let c = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++){
+      const [xi, yi] = P[i], [xj, yj] = P[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const near = (x, y) => {
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++){
+      const [ax, ay] = P[j], [bx, by] = P[i], dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+      const t = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)) : 0;
+      if (Math.hypot(x - ax - t * dx, y - ay - t * dy) < BUF) return true;
+    }
+    return false;
+  };
+  for (const s of streets){
+    const b = s.b;
+    if (b[3] * kx < x0 || b[1] * kx > x1 || b[2] * ky < y0 || b[0] * ky > y1) continue;
+    const need = Math.min(25, s.m * .5);
+    let len = 0;
+    outer: for (const seg of s.s) for (let i = 1; i < seg.length; i++){
+      const ax = seg[i - 1][1] * kx, ay = seg[i - 1][0] * ky, bx = seg[i][1] * kx, by = seg[i][0] * ky;
+      const D = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(D / 8));
+      for (let t = 0; t < n; t++){
+        const f = (t + .5) / n, x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
+        if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+        if (inside(x, y) || near(x, y)){ len += D / n; if (len >= need && len > 0) break outer; }
+      }
+    }
+    if (len > 0 && len >= need) out.add(s.n);
+  }
+  return out;
+}
+const activeArea = () => areas.list.find(a => a.id === areas.active) || null;
+const pool = () => { const a = activeArea(); return a ? [...(a.mem || [])].map(n => byName.get(n)).filter(Boolean) : streets; };
+
+function drawAreaOverlay(){
+  if (areaLayer){ map.removeLayer(areaLayer); areaLayer = null; }
+  const a = activeArea();
+  if (!a || draw) return;
+  const world = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
+  areaLayer = L.layerGroup([
+    L.polygon([world, a.pts], {renderer: R, stroke: false, fillColor: dark ? '#000' : '#20242a', fillOpacity: dark ? .5 : .2, interactive: false}),
+    L.polygon(a.pts, {renderer: R, color: BLUE, weight: 2.5, opacity: .9, fill: false, dashArray: '2 7', lineCap: 'round', interactive: false})
+  ]).addTo(map);
+  areaLayer.eachLayer(l => l.bringToBack());
+}
+function setActive(id, fit = true){
+  areas.active = id || '';
+  saveAreas();
+  if (selected){ quiz = false; clearSel(); }
+  drawAreaOverlay();
+  const a = activeArea();
+  if (a){
+    if (!ghostOn) toggleGhost(true); else rebuildGhost();
+    if (fit) map.flyToBounds(L.latLngBounds(a.pts), {...fitOpts(17), duration: .8});
+  } else rebuildGhost();
+  render();
+}
 
 /* ---------- oppsett ---------- */
 function prepare(data){
-  streets = data.streets.map(s => ({n: s.n, s: s.s, k: key(s.n), m: meters(s.s)}))
+  streets = data.streets.map(s => ({n: s.n, s: s.s, k: key(s.n), m: meters(s.s), b: bbox(s.s)}))
     .sort((a, b) => a.n.localeCompare(b.n, 'nb'));
   byKey.clear(); byName.clear();
   for (const s of streets){
@@ -267,51 +410,85 @@ function prepare(data){
     if (!byKey.has(s.k)) byKey.set(s.k, []);
     byKey.get(s.k).push(s);
   }
-  hitG.clearLayers(); ghostG.clearLayers(); foundG.clearLayers(); foundLayers.clear();
+  hitG.clearLayers(); foundG.clearLayers(); foundLayers.clear();
   for (const s of streets){
-    const h = L.polyline(s.s, {renderer: hitR, weight: 12, opacity: 0});
+    const h = L.polyline(s.s, {renderer: R, weight: 12, opacity: 0});
     h.on('click', e => { L.DomEvent.stop(e); clickStreet(s, e.latlng); });
     hitG.addLayer(h);
-    ghostG.addLayer(L.polyline(s.s, {renderer: drawR, weight: 1.6, color: dark ? '#7d8691' : '#8b939c', opacity: .7, interactive: false}));
   }
   for (const n in found) if (byName.has(n)) drawFound(byName.get(n));
+  for (const a of areas.list) a.mem = members(a.pts);
   const d = new Date(data.t);
   $('meta').dataset.t = `Kartdata fra OpenStreetMap, hentet ${d.toLocaleDateString('nb-NO')}`;
   $('name').disabled = $('go').disabled = false;
+  if (activeArea() && !ghostOn) toggleGhost(true); else rebuildGhost();
   render();
 }
 function drawFound(s){
   if (foundLayers.has(s.n)) return;
-  const l = L.polyline(s.s, {renderer: drawR, weight: 4, color: RED, opacity: .95, lineCap: 'round', interactive: false});
+  const l = L.polyline(s.s, {renderer: R, weight: 4, color: RED, opacity: .95, lineCap: 'round', interactive: false});
   foundLayers.set(s.n, l); foundG.addLayer(l);
+}
+function rebuildGhost(){
+  ghostG.clearLayers();
+  const a = activeArea();
+  for (const s of pool()) ghostG.addLayer(L.polyline(s.s, {renderer: R, weight: a ? 2.4 : 1.6, color: dark ? '#8d96a1' : '#7b838c', opacity: a ? .9 : .7, interactive: false}));
+  if (ghostOn){ foundG.remove(); foundG.addTo(map); }
+}
+function toggleGhost(on){
+  ghostOn = on; $('ghost').setAttribute('aria-pressed', on);
+  if (on){ rebuildGhost(); ghostG.addTo(map); foundG.remove(); foundG.addTo(map); } else map.removeLayer(ghostG);
 }
 
 /* ---------- visning ---------- */
 const fmt = new Intl.NumberFormat('nb-NO');
+const pctTxt = p => p.toLocaleString('nb-NO', {maximumFractionDigits: 1}) + ' %';
 function render(){
-  const total = streets.length, names = Object.keys(found);
-  const have = names.filter(n => byName.has(n));
-  const km = have.reduce((a, n) => a + byName.get(n).m, 0) / 1000;
-  const allKm = streets.reduce((a, s) => a + s.m, 0) / 1000;
-  const pct = total ? have.length / total * 100 : 0;
+  const a = activeArea(), P = pool(), have = P.filter(s => s.n in found);
+  const km = have.reduce((x, s) => x + s.m, 0) / 1000, allKm = P.reduce((x, s) => x + s.m, 0) / 1000;
+  const pct = P.length ? have.length / P.length * 100 : 0;
   $('count').textContent = fmt.format(have.length);
-  $('total').textContent = total ? fmt.format(total) : '–';
+  $('total').textContent = streets.length ? fmt.format(P.length) : '–';
+  $('where').textContent = a ? ` i ${a.name}` : '';
   $('barfill').style.width = pct + '%';
-  $('meta').textContent = total
-    ? `${pct.toLocaleString('nb-NO', {maximumFractionDigits: 1})} % · ${fmt.format(Math.round(km))} av ${fmt.format(Math.round(allKm))} km gate`
-    : 'Henter gatenettet …';
-  $('meta').title = $('meta').dataset.t || '';
-  $('lcount').textContent = fmt.format(names.length);
+  const meta = $('meta'); meta.textContent = '';
+  if (!streets.length) meta.textContent = 'Henter gatenettet …';
+  else {
+    if (a && P.length && have.length === P.length) meta.append(Object.assign(document.createElement('b'), {textContent: 'Alle samlet! '}));
+    if (a){
+      const all = streets.filter(s => s.n in found).length, left = P.length - have.length;
+      meta.append(`${pctTxt(pct)}${left ? ` · ${fmt.format(left)} igjen` : ''} · Hele Oslo: ${fmt.format(all)} av ${fmt.format(streets.length)}`);
+    } else meta.append(`${pctTxt(pct)} · ${fmt.format(Math.round(km))} av ${fmt.format(Math.round(allKm))} km gate`);
+  }
+  meta.title = meta.dataset.t || '';
+  $('lhead').textContent = a ? `Samlet i ${a.name}` : 'Samlingen din';
+  $('ghost').textContent = a ? 'Vis gatene i området' : 'Vis alle gater';
+  $('areaTools').hidden = !a;
+  renderAreaSelect();
   renderList();
 }
+function renderAreaSelect(){
+  const sel = $('area'); sel.textContent = '';
+  const all = document.createElement('option'); all.value = ''; all.textContent = 'Hele Oslo'; sel.append(all);
+  for (const a of areas.list){
+    const o = document.createElement('option'); o.value = a.id;
+    const mem = a.mem ? [...a.mem] : [], got = mem.filter(n => n in found).length;
+    o.textContent = streets.length ? `${a.name} (${got}/${mem.length})` : a.name;
+    sel.append(o);
+  }
+  sel.value = areas.active || '';
+}
 function renderList(){
-  const f = key($('filter').value || '');
-  const items = Object.entries(found).filter(([n]) => !f || key(n).includes(f)).sort((a, b) => b[1] - a[1]);
+  const f = key($('filter').value || ''), a = activeArea();
+  let entries = Object.entries(found);
+  if (a) entries = entries.filter(([n]) => a.mem && a.mem.has(n));
+  $('lcount').textContent = fmt.format(entries.length);
+  const items = entries.filter(([n]) => !f || key(n).includes(f)).sort((x, y) => y[1] - x[1]);
   const ol = $('list');
   ol.textContent = '';
   if (!items.length){
     const li = document.createElement('li'); li.className = 'empty';
-    li.textContent = Object.keys(found).length ? 'Ingen treff i samlingen.' : 'Ingen gater ennå. Skriv inn den første!';
+    li.textContent = entries.length ? 'Ingen treff i samlingen.' : a ? 'Ingen gater i dette området ennå.' : 'Ingen gater ennå. Skriv inn den første!';
     ol.append(li); return;
   }
   const df = new Intl.DateTimeFormat('nb-NO', {day: 'numeric', month: 'short'});
@@ -333,12 +510,12 @@ function say(parts){
 }
 function span(text, cls){ const s = document.createElement('span'); s.textContent = text; if (cls) s.className = cls; return s; }
 
-function show(list, flashIt = true){
+function show(list, flashIt = true, maxZoom = 16){
   const b = L.latLngBounds(list.flatMap(s => s.s.flat()));
-  map.flyToBounds(b, {maxZoom: 16, padding: [40, 40], paddingTopLeft: innerWidth > 600 ? [400, 40] : [20, 20], duration: .8});
+  map.flyToBounds(b, {...fitOpts(maxZoom), duration: .8});
   if (!flashIt) return;
   if (flashLayer) map.removeLayer(flashLayer);
-  flashLayer = L.layerGroup(list.map(s => L.polyline(s.s, {renderer: drawR, weight: 10, color: RED, opacity: .35, interactive: false}))).addTo(map);
+  flashLayer = L.layerGroup(list.map(s => L.polyline(s.s, {renderer: R, weight: 10, color: RED, opacity: .35, interactive: false}))).addTo(map);
   const fl = flashLayer;
   setTimeout(() => { if (flashLayer === fl){ map.removeLayer(fl); flashLayer = null; } }, 2600);
 }
@@ -369,19 +546,25 @@ function suggestions(k){
 }
 function guess(raw){
   const q = raw.trim(); if (!q) return;
-  const k = key(q), hits = byKey.get(k);
+  const k = key(q), hits = byKey.get(k), a = activeArea();
   if (hits){
     const fresh = hits.filter(s => !(s.n in found));
     const sel = selected, hitSel = sel && hits.includes(sel);
+    const outside = a && hits.every(s => !(a.mem && a.mem.has(s.n)));
     if (fresh.length){
+      const before = a ? pool().filter(s => !(s.n in found)).length : 0;
       add(fresh);
-      say([span(hitSel ? 'Riktig! ' : 'Ny gate: ', 'new'), span(fresh.map(s => s.n).join(', ')),
-           ...(sel && !hitSel ? [span(' – men den markerte gaten heter noe annet.', 'old')] : [])]);
+      const parts = [span(hitSel ? 'Riktig! ' : 'Ny gate: ', 'new'), span(fresh.map(s => s.n).join(', '))];
+      if (outside) parts.push(span(' (utenfor området)', 'old'));
+      if (sel && !hitSel) parts.push(span(' – men den markerte gaten heter noe annet.', 'old'));
+      if (a && before > 0 && pool().every(s => s.n in found)) parts.push(span(` Nå har du alle gatene i ${a.name}!`, 'new'));
+      say(parts);
     } else {
       say(span(`Den har du allerede: ${hits[0].n}`, 'old'));
     }
-    if (hitSel || !sel){ clearSel(); show(hits); }
     $('name').value = '';
+    if (hitSel && quiz){ clearSel(); show(hits); setTimeout(() => { if (quiz && !selected && !draw) pickRandom(true); }, 1400); }
+    else if (hitSel || !sel){ quiz = false; clearSel(); show(hits); }
     return;
   }
   const sug = suggestions(k);
@@ -396,11 +579,12 @@ function guess(raw){
   const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Nei';
   no.onclick = () => { say(''); $('name').select(); };
   chips.append(no);
-  say([span(`Ikke helt. Mente du:`, 'miss'), chips]);
+  say([span('Ikke helt. Mente du:', 'miss'), chips]);
 }
 
-/* ---------- klikk i kartet ---------- */
+/* ---------- markering og øving ---------- */
 function clickStreet(s, at){
+  if (draw) return;
   if (s.n in found){
     const d = new Date(found[s.n]).toLocaleDateString('nb-NO', {day: 'numeric', month: 'long', year: 'numeric'});
     const el = document.createElement('div');
@@ -410,27 +594,112 @@ function clickStreet(s, at){
     return;
   }
   map.closePopup();
+  quiz = false;
   select(s);
 }
-function select(s){
+function select(s, keepMsg = false){
   clearSel();
   selected = s;
-  selLayer = L.layerGroup(s.s.map(p => L.polyline(p, {renderer: drawR, weight: 6, color: BLUE, dashArray: '10 7', lineCap: 'round', interactive: false}))).addTo(map);
+  selLayer = L.layerGroup(s.s.map(p => L.polyline(p, {renderer: R, weight: 6, color: BLUE, dashArray: '10 7', lineCap: 'round', interactive: false}))).addTo(map);
   $('prompt').textContent = 'Hva heter den markerte gaten?'; $('prompt').classList.add('sel');
-  $('selbar').classList.add('on');
-  say('');
-  $('name').focus();
+  $('selbar').classList.add('on'); $('panel').classList.add('selecting');
+  if (!keepMsg) say('');
+  $('name').focus({preventScroll: true});
 }
 function clearSel(){
   if (selLayer) map.removeLayer(selLayer);
   selLayer = selected = null;
   $('prompt').textContent = 'Skriv inn et gatenavn'; $('prompt').classList.remove('sel');
-  $('selbar').classList.remove('on');
+  $('selbar').classList.remove('on'); $('panel').classList.remove('selecting');
+}
+function pickRandom(keepMsg = false){
+  if (!streets.length) return;
+  const a = activeArea(), left = pool().filter(s => !(s.n in found) && s !== selected);
+  if (!left.length){
+    const only = selected && !(selected.n in found);
+    if (only){ say(span('Dette er den siste gaten du mangler her!', 'old')); return; }
+    quiz = false; clearSel();
+    say(span(a ? `Du har alle gatene i ${a.name}!` : 'Du har alle gatene i Oslo!', 'new'));
+    return;
+  }
+  quiz = true;
+  const s = left[Math.floor(Math.random() * left.length)];
+  select(s, keepMsg === true); show([s], false, 16);
+}
+
+/* ---------- tegne områder ---------- */
+function startDraw(a){
+  quiz = false; clearSel(); map.closePopup(); say('');
+  draw = {pts: a ? a.pts.map(p => p.slice()) : [], id: a ? a.id : null};
+  drawAreaOverlay();
+  map.removeLayer(hitG); map.doubleClickZoom.disable();
+  $('panel').classList.add('drawing'); $('drawbar').hidden = false;
+  $('drawTitle').textContent = a ? `Endre ${a.name}` : 'Tegn et område';
+  $('areaName').value = a ? a.name : '';
+  map.getContainer().style.cursor = 'crosshair';
+  redrawDraw();
+}
+function redrawDraw(){
+  drawG.clearLayers();
+  const P = draw.pts;
+  let shape = null;
+  if (P.length >= 2){
+    shape = L.polygon(P, {renderer: R, color: BLUE, weight: 2.5, fillColor: BLUE, fillOpacity: .12, interactive: false});
+    drawG.addLayer(shape);
+  }
+  P.forEach((p, i) => {
+    const m = L.marker(p, {draggable: true, keyboard: false, icon: L.divIcon({className: 'vtx' + (i === 0 ? ' first' : ''), iconSize: [18, 18]})});
+    m.on('drag', ev => { const ll = ev.target.getLatLng(); P[i] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)]; if (shape) shape.setLatLngs(P); });
+    m.on('dragend', redrawDraw);
+    m.on('dblclick', ev => { L.DomEvent.stop(ev); P.splice(i, 1); redrawDraw(); });
+    drawG.addLayer(m);
+  });
+  if (P.length >= 3) P.forEach((p, i) => {
+    const q = P[(i + 1) % P.length], mid = [+((p[0] + q[0]) / 2).toFixed(6), +((p[1] + q[1]) / 2).toFixed(6)];
+    const m = L.marker(mid, {keyboard: false, title: 'Legg til et hjørne her', icon: L.divIcon({className: 'mid', iconSize: [12, 12]})});
+    m.on('click', ev => { L.DomEvent.stop(ev); P.splice(i + 1, 0, mid); redrawDraw(); });
+    drawG.addLayer(m);
+  });
+  const n = P.length;
+  $('drawCount').textContent = n === 0 ? 'Ingen hjørner ennå.'
+    : n < 3 ? `${n} ${n === 1 ? 'hjørne' : 'hjørner'} – sett minst 3.`
+    : streets.length ? `${n} hjørner · ${members(P).size} gater innenfor` : `${n} hjørner`;
+  $('saveDraw').disabled = n < 3;
+  $('undoPt').disabled = n === 0;
+}
+function endDraw(){
+  draw = null; drawG.clearLayers(); hitG.addTo(map); map.doubleClickZoom.enable();
+  $('panel').classList.remove('drawing'); $('drawbar').hidden = true;
+  map.getContainer().style.cursor = '';
+}
+function saveDraw(){
+  if (!draw || draw.pts.length < 3) return;
+  const name = $('areaName').value.trim() || `Område ${areas.list.length + 1}`;
+  let a = draw.id && areas.list.find(x => x.id === draw.id);
+  if (a){ a.name = name; a.pts = draw.pts; }
+  else { a = {id: 'o' + Date.now().toString(36), name, pts: draw.pts, t: Date.now()}; areas.list.push(a); }
+  a.mem = members(a.pts);
+  endDraw();
+  setActive(a.id, false);
+  say(span(`Lagret «${a.name}» med ${a.mem.size} gater.`, 'new'));
+}
+let delTimer = null;
+function deleteArea(){
+  const a = activeArea(), b = $('delArea'); if (!a) return;
+  if (!b.classList.contains('danger')){
+    b.classList.add('danger'); b.textContent = 'Trykk igjen for å slette';
+    clearTimeout(delTimer); delTimer = setTimeout(() => { b.classList.remove('danger'); b.textContent = 'Slett'; }, 4000);
+    return;
+  }
+  clearTimeout(delTimer); b.classList.remove('danger'); b.textContent = 'Slett';
+  areas.list = areas.list.filter(x => x !== a);
+  setActive('', false);
+  say(span(`Slettet området ${a.name}. Gatene du har samlet er beholdt.`, 'old'));
 }
 
 /* ---------- eksport / import ---------- */
 function exportFound(){
-  const data = JSON.stringify({app: 'gatesamleren', eksportert: new Date().toISOString(), funn: found}, null, 1);
+  const data = JSON.stringify({app: 'gatesamleren', eksportert: new Date().toISOString(), funn: found, omrader: areaData().list}, null, 1);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
   const d = new Date();
@@ -440,10 +709,19 @@ function exportFound(){
 }
 async function importFile(file){
   const text = await file.text();
-  let added = 0; const unknown = [];
+  let added = 0, newAreas = 0; const unknown = [];
   let obj = null; try { obj = JSON.parse(text); } catch {}
   if (obj && obj.funn && typeof obj.funn === 'object'){
     for (const [n, t] of Object.entries(obj.funn)) if (!(n in found)){ found[n] = +t || Date.now(); added++; if (byName.has(n)) drawFound(byName.get(n)); }
+    for (const o of Array.isArray(obj.omrader) ? obj.omrader : []){
+      if (!o || typeof o.id !== 'string' || !Array.isArray(o.pts) || o.pts.length < 3) continue;
+      const pts = o.pts.map(p => [+p[0], +p[1]]).filter(p => isFinite(p[0]) && isFinite(p[1]));
+      const clean = {id: o.id, name: String(o.name || 'Område').slice(0, 60), pts, t: +o.t || Date.now()};
+      clean.mem = members(pts);
+      const i = areas.list.findIndex(x => x.id === o.id);
+      if (i >= 0) areas.list[i] = clean; else { areas.list.push(clean); newAreas++; }
+    }
+    saveAreas(); drawAreaOverlay(); rebuildGhost();
   } else {
     const now = Date.now();
     for (const line of text.split(/[\r\n;]+/)){
@@ -454,7 +732,7 @@ async function importFile(file){
     }
   }
   saveFound(); render();
-  const parts = [span(`Importerte ${added} gater.`, 'new')];
+  const parts = [span(`Importerte ${added} gater${newAreas ? ` og ${newAreas} områder` : ''}.`, 'new')];
   if (unknown.length) parts.push(span(` Kjente ikke igjen ${unknown.length}: ${unknown.slice(0, 12).join(', ')}${unknown.length > 12 ? ' …' : ''}`, 'miss'));
   say(parts);
 }
@@ -462,14 +740,29 @@ async function importFile(file){
 /* ---------- hendelser ---------- */
 $('guess').addEventListener('submit', e => { e.preventDefault(); guess($('name').value); });
 $('filter').addEventListener('input', renderList);
+$('quiz').onclick = pickRandom;
+$('next').onclick = pickRandom;
 $('reveal').onclick = () => { if (selected) say([span('Det er ', 'old'), span(selected.n), span('. Skriv den inn for å samle den.', 'old')]); $('name').focus(); };
-$('unsel').onclick = () => { clearSel(); say(''); };
-map.on('click', () => { if (selected){ clearSel(); say(''); } });
-addEventListener('keydown', e => { if (e.key === 'Escape' && selected){ clearSel(); say(''); } });
-$('ghost').onclick = () => {
-  ghostOn = !ghostOn; $('ghost').setAttribute('aria-pressed', ghostOn);
-  if (ghostOn){ ghostG.addTo(map); foundG.remove(); foundG.addTo(map); } else map.removeLayer(ghostG);
-};
+$('unsel').onclick = () => { quiz = false; clearSel(); say(''); };
+map.on('click', e => {
+  if (draw){ draw.pts.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); redrawDraw(); return; }
+  if (selected){ quiz = false; clearSel(); say(''); }
+});
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (draw){ endDraw(); drawAreaOverlay(); render(); }
+  else if (selected){ quiz = false; clearSel(); say(''); }
+});
+$('ghost').onclick = () => toggleGhost(!ghostOn);
+$('area').onchange = e => setActive(e.target.value);
+$('newArea').onclick = () => startDraw(null);
+$('editArea').onclick = () => { const a = activeArea(); if (a) startDraw(a); };
+$('fitArea').onclick = () => { const a = activeArea(); if (a) map.flyToBounds(L.latLngBounds(a.pts), {...fitOpts(17), duration: .8}); };
+$('delArea').onclick = deleteArea;
+$('saveDraw').onclick = saveDraw;
+$('areaName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); saveDraw(); } });
+$('undoPt').onclick = () => { if (draw && draw.pts.length){ draw.pts.pop(); redrawDraw(); } };
+$('cancelDraw').onclick = () => { endDraw(); drawAreaOverlay(); render(); };
 $('exp').onclick = exportFound;
 $('imp').onchange = e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; };
 $('refresh').onclick = () => fetchAndStore(true);
@@ -487,14 +780,16 @@ async function fetchAndStore(manual){
     $('spin').hidden = true;
     setLoad(`Klarte ikke å hente data (${e.message || e}). Sjekk nettforbindelsen og prøv igjen om litt.`);
     $('retry').hidden = false;
-    if (streets.length){ $('retry').textContent = 'Prøv igjen'; $('loader').onclick = ev => { if (ev.target.id === 'loader') $('loader').classList.add('hide'); }; }
+    if (streets.length) $('loader').onclick = ev => { if (ev.target.id === 'loader') $('loader').classList.add('hide'); };
   }
 }
 
 (async () => {
-  const idbFound = await dbGet('funn');
-  if (idbFound && typeof idbFound === 'object' && !Object.keys(found).length) found = idbFound;
+  if (!Object.keys(found).length){ const f = await dbGet('funn'); if (f && typeof f === 'object') found = f; }
+  if (!areas.list.length){ const o = await dbGet('omrader'); if (o && Array.isArray(o.list)) areas = o; }
+  drawAreaOverlay();
   render();
+  const a = activeArea(); if (a) map.fitBounds(L.latLngBounds(a.pts), fitOpts(17));
   const cached = await dbGet('gater');
   if (cached && cached.v === DATA_VERSION && cached.streets && cached.streets.length){
     prepare(cached); $('loader').classList.add('hide');
