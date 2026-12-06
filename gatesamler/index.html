@@ -25,6 +25,7 @@ TYPE    Inter Tight for tall og tittel, Inter for tekst
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0;background:var(--soft)}
+#map.pen{touch-action:none!important}
 .leaflet-container{font:inherit;background:var(--soft)}
 #panel{position:fixed;left:16px;top:16px;width:370px;max-height:calc(100% - 32px);display:flex;flex-direction:column;
   background:var(--bg);border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.18),0 1px 3px rgb(0 0 0/.12);z-index:1000;overflow:hidden}
@@ -93,6 +94,12 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
 #drawCount{color:var(--ink)!important;font-weight:600}
 #drawbar label{margin:0 0 -6px}
 #drawbar .row{flex-wrap:wrap}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:40px;font-size:14px}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:14px;margin:0!important;cursor:pointer;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--blue);margin:0}
 #panel.drawing :is(.areas,.score,.bar,#meta,#guess,#practice,#selbar,#msg,details,.tools){display:none!important}
 #panel.drawing .top{border:0;padding-bottom:0}
 .vtx{background:#fff;border:3px solid #1f5fd6;border-radius:50%;box-shadow:0 1px 4px rgb(0 0 0/.35);cursor:move}
@@ -118,6 +125,7 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
   #msg,#selbar,#practice,summary,.lwrap,.tools,#drawbar{padding-left:16px;padding-right:16px}
   details{flex:none}details[open]{overflow:visible}.lwrap{max-height:none}
   .leaflet-top.leaflet-left{top:0}
+  #panel.drawing .top{display:none}#drawbar{gap:8px;padding-top:12px}#drawbar h2{font-size:16px}#drawHelp{order:9;font-size:13px!important}
 }
 </style>
 </head>
@@ -146,13 +154,18 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
 
   <div id="drawbar" hidden>
     <h2 id="drawTitle">Tegn et område</h2>
-    <p>Klikk i kartet for å sette hjørnene, for eksempel i hvert gatekryss rundt området. Dra et hjørne for å flytte det, klikk på en liten prikk midt på en kant for å legge til et hjørne, og dobbeltklikk et hjørne for å fjerne det.</p>
-    <p id="drawCount">Ingen hjørner ennå.</p>
+    <div class="seg" role="group" aria-label="Hva skjer når du drar i kartet">
+      <button id="modePen" type="button" aria-pressed="true">Tegn</button>
+      <button id="modePan" type="button" aria-pressed="false">Flytt kartet</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="magnet" checked> Magnetisk – strekene fester seg til gatene</label>
+    <p id="drawHelp"></p>
+    <p id="drawCount">Ingen strek ennå.</p>
     <label for="areaName">Navn på området</label>
     <input id="areaName" type="text" placeholder="f.eks. Torshov" maxlength="60">
     <div class="row">
       <button id="saveDraw" type="button" class="primary" disabled>Lagre område</button>
-      <button id="undoPt" type="button">Angre hjørne</button>
+      <button id="undoPt" type="button">Angre</button>
       <button id="cancelDraw" type="button">Avbryt</button>
     </div>
   </div>
@@ -260,6 +273,7 @@ function lev(a, b, max){
 /* ---------- tilstand ---------- */
 let streets = [], byKey = new Map(), byName = new Map(), found = readLS(STORE_KEY, {});
 let areas = readLS(AREA_KEY, {list: [], active: ''});
+let G = null, pen = true, magnetOn = true;
 let selected = null, selLayer = null, flashLayer = null, ghostOn = false, quiz = false, draw = null, areaLayer = null;
 const foundLayers = new Map();
 
@@ -410,6 +424,7 @@ function prepare(data){
     if (!byKey.has(s.k)) byKey.set(s.k, []);
     byKey.get(s.k).push(s);
   }
+  G = null;
   hitG.clearLayers(); foundG.clearLayers(); foundLayers.clear();
   for (const s of streets){
     const h = L.polyline(s.s, {renderer: R, weight: 12, opacity: 0});
@@ -628,15 +643,165 @@ function pickRandom(keepMsg = false){
 }
 
 /* ---------- tegne områder ---------- */
+/* ---------- gatenett for magnetisk tegning ---------- */
+const GC = 0.002;
+function buildGraph(){
+  const id = new Map(), coords = [], adj = [], edges = [], grid = new Map();
+  const node = p => { const k = p[0] + ',' + p[1]; let i = id.get(k); if (i === undefined){ i = coords.length; id.set(k, i); coords.push(p); adj.push([]); } return i; };
+  for (const s of streets) for (const seg of s.s) for (let i = 1; i < seg.length; i++){
+    const a = node(seg[i - 1]), b = node(seg[i]); if (a === b) continue;
+    const A = coords[a], B = coords[b];
+    const w = Math.hypot((B[0] - A[0]) * 111320, (B[1] - A[1]) * 111320 * Math.cos(A[0] * Math.PI / 180));
+    adj[a].push(b, w); adj[b].push(a, w);
+    const e = edges.length / 2; edges.push(a, b);
+    for (let gi = Math.floor(Math.min(A[0], B[0]) / GC); gi <= Math.floor(Math.max(A[0], B[0]) / GC); gi++)
+      for (let gj = Math.floor(Math.min(A[1], B[1]) / GC); gj <= Math.floor(Math.max(A[1], B[1]) / GC); gj++){
+        const k = gi * 100000 + gj; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(e);
+      }
+  }
+  G = {coords, adj, edges, grid};
+}
+function snapAt(lat, lon, r){
+  if (!G) return null;
+  const kx = Math.cos(lat * Math.PI / 180) * 111320, ky = 111320, dLa = r / ky, dLo = r / kx;
+  let best = null, bd = r;
+  for (let gi = Math.floor((lat - dLa) / GC); gi <= Math.floor((lat + dLa) / GC); gi++)
+    for (let gj = Math.floor((lon - dLo) / GC); gj <= Math.floor((lon + dLo) / GC); gj++){
+      const c = G.grid.get(gi * 100000 + gj); if (!c) continue;
+      for (const e of c){
+        const A = G.coords[G.edges[2 * e]], B = G.coords[G.edges[2 * e + 1]];
+        const ax = (A[1] - lon) * kx, ay = (A[0] - lat) * ky, dx = (B[1] - A[1]) * kx, dy = (B[0] - A[0]) * ky, l = dx * dx + dy * dy;
+        const t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
+        const d = Math.hypot(ax + t * dx, ay + t * dy);
+        if (d < bd){ bd = d; best = {e, t, len: Math.sqrt(l), A, B}; }
+      }
+    }
+  if (!best) return null;
+  // Nær et kryss eller knekkpunkt: fest i selve punktet, så streken ikke lager små pigger.
+  const nodeR = Math.min(10, r * .6);
+  if (best.t * best.len < nodeR) best.t = 0; else if ((1 - best.t) * best.len < nodeR) best.t = 1;
+  const {A, B, t} = best;
+  best.lat = +(A[0] + (B[0] - A[0]) * t).toFixed(6); best.lon = +(A[1] + (B[1] - A[1]) * t).toFixed(6);
+  return best;
+}
+function flatDist(a, b){ return Math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180)); }
+function heapPush(h, d, v){ h.push([d, v]); let i = h.length - 1; while (i){ const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } }
+function heapPop(h){
+  const top = h[0], last = h.pop();
+  if (h.length){ h[0] = last; let i = 0; for (;;){ const l = 2 * i + 1, r = l + 1; let m = i;
+    if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r;
+    if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } }
+  return top;
+}
+// Korteste vei langs gatene mellom to festepunkter. Gir null om omveien blir urimelig lang.
+function route(s1, s2){
+  const to = [s2.lat, s2.lon];
+  if (s1.e === s2.e) return [to];
+  const limit = flatDist([s1.lat, s1.lon], to) * 3 + 40;
+  const dist = new Map(), prev = new Map(), h = [];
+  const seed = (u, d) => { if (d < (dist.get(u) ?? Infinity)){ dist.set(u, d); heapPush(h, d, u); } };
+  seed(G.edges[2 * s1.e], s1.t * s1.len); seed(G.edges[2 * s1.e + 1], (1 - s1.t) * s1.len);
+  const a2 = G.edges[2 * s2.e], b2 = G.edges[2 * s2.e + 1], tA = s2.t * s2.len, tB = (1 - s2.t) * s2.len;
+  let best = Infinity, end = -1;
+  while (h.length){
+    const [d, u] = heapPop(h);
+    if (d > dist.get(u)) continue;
+    if (d >= best || d > limit) break;
+    if (u === a2 && d + tA < best){ best = d + tA; end = u; }
+    if (u === b2 && d + tB < best){ best = d + tB; end = u; }
+    const L = G.adj[u];
+    for (let i = 0; i < L.length; i += 2){
+      const v = L[i], nd = d + L[i + 1];
+      if (nd < (dist.get(v) ?? Infinity)){ dist.set(v, nd); prev.set(v, u); heapPush(h, nd, v); }
+    }
+  }
+  if (end < 0 || best > limit) return null;
+  const path = [];
+  for (let u = end; u !== undefined; u = prev.get(u)) path.push(G.coords[u]);
+  path.reverse(); path.push(to);
+  return path;
+}
+function simplify(P, tol){
+  if (P.length < 3) return P;
+  const kx = Math.cos(P[0][0] * Math.PI / 180) * 111320, ky = 111320, keep = new Uint8Array(P.length), st = [[0, P.length - 1]];
+  keep[0] = keep[P.length - 1] = 1;
+  while (st.length){
+    const [i, j] = st.pop(); let md = 0, mi = -1;
+    const ax = P[i][1] * kx, ay = P[i][0] * ky, dx = P[j][1] * kx - ax, dy = P[j][0] * ky - ay, l = dx * dx + dy * dy;
+    for (let m = i + 1; m < j; m++){
+      const x = P[m][1] * kx - ax, y = P[m][0] * ky - ay, t = l ? Math.max(0, Math.min(1, (x * dx + y * dy) / l)) : 0;
+      const d = Math.hypot(x - t * dx, y - t * dy);
+      if (d > md){ md = d; mi = m; }
+    }
+    if (md > tol){ keep[mi] = 1; st.push([i, mi], [mi, j]); }
+  }
+  return P.filter((_, i) => keep[i]);
+}
+
+/* ---------- tegne områder ---------- */
+const snapRadius = () => 24 * 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / 2 ** (map.getZoom() + 8);
+function pushPts(list){
+  const P = draw.pts;
+  for (const p of list){
+    const q = [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)], last = P[P.length - 1];
+    if (last && last[0] === q[0] && last[1] === q[1]) continue;
+    const back = P[P.length - 2];
+    if (back && back[0] === q[0] && back[1] === q[1] && P.length - 1 > (draw.hist[draw.hist.length - 1] || 0)){ P.pop(); continue; }
+    P.push(q);
+  }
+}
+function strokeStart(ll){
+  if (magnetOn && streets.length && !G) buildGraph();
+  draw.hist.push(draw.pts.length);
+  const sn = magnetOn ? snapAt(ll.lat, ll.lng, snapRadius()) : null;
+  const pt = sn ? [sn.lat, sn.lon] : [ll.lat, ll.lng];
+  const P = draw.pts, last = P[P.length - 1];
+  const from = last && sn ? snapAt(last[0], last[1], 3) : null;
+  pushPts((from && route(from, sn)) || [pt]);
+  draw.last = sn; draw.lastPx = map.latLngToContainerPoint(ll);
+  if (draw.shape) draw.shape.setLatLngs(P); else redrawDraw();
+}
+function strokeMove(ll){
+  const px = map.latLngToContainerPoint(ll);
+  if (draw.lastPx && px.distanceTo(draw.lastPx) < 3) return;
+  draw.lastPx = px;
+  const sn = magnetOn ? snapAt(ll.lat, ll.lng, snapRadius()) : null;
+  if (sn) pushPts((draw.last && route(draw.last, sn)) || [[sn.lat, sn.lon]]);
+  else pushPts([[ll.lat, ll.lng]]);
+  draw.last = sn;
+  if (draw.shape) draw.shape.setLatLngs(draw.pts); else redrawDraw();
+}
+function strokeEnd(){
+  const from = Math.max(0, (draw.hist[draw.hist.length - 1] || 0) - 1), P = draw.pts;
+  if (P.length - from > 2) draw.pts = P.slice(0, from).concat(simplify(P.slice(from), 1.5));
+  redrawDraw();
+}
+function cancelStroke(){
+  if (!draw) return;
+  stroking = false;
+  if (draw.hist.length) draw.pts.length = Math.min(draw.pts.length, draw.hist.pop());
+  redrawDraw();
+}
+function setPen(on){
+  pen = on;
+  $('modePen').setAttribute('aria-pressed', on); $('modePan').setAttribute('aria-pressed', !on);
+  map.getContainer().classList.toggle('pen', !!(draw && on));
+  if (draw && on){ map.dragging.disable(); map.getContainer().style.cursor = 'crosshair'; }
+  else { map.dragging.enable(); map.getContainer().style.cursor = draw ? 'grab' : ''; }
+  $('drawHelp').textContent = on
+    ? (magnetOn ? 'Hold nede og dra langs gatene rundt området – streken fester seg til gatene. Du kan slippe og fortsette: neste strek kobles på langs gatene. Et trykk i et gatekryss hopper dit langs gatene.'
+                : 'Hold nede og dra for å tegne fritt, eller trykk for å sette hjørner.')
+    : 'Dra for å flytte kartet. Trykk i kartet for å legge til et punkt.';
+}
 function startDraw(a){
   quiz = false; clearSel(); map.closePopup(); say('');
-  draw = {pts: a ? a.pts.map(p => p.slice()) : [], id: a ? a.id : null};
+  draw = {pts: a ? a.pts.map(p => p.slice()) : [], id: a ? a.id : null, hist: [], last: null, shape: null};
   drawAreaOverlay();
   map.removeLayer(hitG); map.doubleClickZoom.disable();
   $('panel').classList.add('drawing'); $('drawbar').hidden = false;
   $('drawTitle').textContent = a ? `Endre ${a.name}` : 'Tegn et område';
   $('areaName').value = a ? a.name : '';
-  map.getContainer().style.cursor = 'crosshair';
+  setPen(true);
   redrawDraw();
 }
 function redrawDraw(){
@@ -644,31 +809,36 @@ function redrawDraw(){
   const P = draw.pts;
   let shape = null;
   if (P.length >= 2){
-    shape = L.polygon(P, {renderer: R, color: BLUE, weight: 2.5, fillColor: BLUE, fillOpacity: .12, interactive: false});
+    shape = L.polygon(P, {renderer: R, color: BLUE, weight: 3, fillColor: BLUE, fillOpacity: .12, lineJoin: 'round', interactive: false});
     drawG.addLayer(shape);
   }
+  draw.shape = shape;
+  const few = P.length <= 40;
   P.forEach((p, i) => {
+    if (!few && i !== 0 && i !== P.length - 1) return;
     const m = L.marker(p, {draggable: true, keyboard: false, icon: L.divIcon({className: 'vtx' + (i === 0 ? ' first' : ''), iconSize: [18, 18]})});
     m.on('drag', ev => { const ll = ev.target.getLatLng(); P[i] = [+ll.lat.toFixed(6), +ll.lng.toFixed(6)]; if (shape) shape.setLatLngs(P); });
     m.on('dragend', redrawDraw);
     m.on('dblclick', ev => { L.DomEvent.stop(ev); P.splice(i, 1); redrawDraw(); });
     drawG.addLayer(m);
   });
-  if (P.length >= 3) P.forEach((p, i) => {
+  if (few && P.length >= 3) P.forEach((p, i) => {
     const q = P[(i + 1) % P.length], mid = [+((p[0] + q[0]) / 2).toFixed(6), +((p[1] + q[1]) / 2).toFixed(6)];
     const m = L.marker(mid, {keyboard: false, title: 'Legg til et hjørne her', icon: L.divIcon({className: 'mid', iconSize: [12, 12]})});
     m.on('click', ev => { L.DomEvent.stop(ev); P.splice(i + 1, 0, mid); redrawDraw(); });
     drawG.addLayer(m);
   });
   const n = P.length;
-  $('drawCount').textContent = n === 0 ? 'Ingen hjørner ennå.'
-    : n < 3 ? `${n} ${n === 1 ? 'hjørne' : 'hjørner'} – sett minst 3.`
-    : streets.length ? `${n} hjørner · ${members(P).size} gater innenfor` : `${n} hjørner`;
+  $('drawCount').textContent = n === 0 ? 'Ingen strek ennå.'
+    : n < 3 ? 'Fortsett rundt området.'
+    : streets.length ? `${members(P).size} gater innenfor` : 'Gatene lastes fortsatt …';
   $('saveDraw').disabled = n < 3;
   $('undoPt').disabled = n === 0;
 }
 function endDraw(){
-  draw = null; drawG.clearLayers(); hitG.addTo(map); map.doubleClickZoom.enable();
+  stroking = false;
+  draw = null; drawG.clearLayers(); hitG.addTo(map); map.doubleClickZoom.enable(); map.dragging.enable();
+  map.getContainer().classList.remove('pen');
   $('panel').classList.remove('drawing'); $('drawbar').hidden = true;
   map.getContainer().style.cursor = '';
 }
@@ -745,7 +915,7 @@ $('next').onclick = pickRandom;
 $('reveal').onclick = () => { if (selected) say([span('Det er ', 'old'), span(selected.n), span('. Skriv den inn for å samle den.', 'old')]); $('name').focus(); };
 $('unsel').onclick = () => { quiz = false; clearSel(); say(''); };
 map.on('click', e => {
-  if (draw){ draw.pts.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); redrawDraw(); return; }
+  if (draw){ if (!pen){ strokeStart(e.latlng); strokeEnd(); } return; }
   if (selected){ quiz = false; clearSel(); say(''); }
 });
 addEventListener('keydown', e => {
@@ -761,7 +931,45 @@ $('fitArea').onclick = () => { const a = activeArea(); if (a) map.flyToBounds(L.
 $('delArea').onclick = deleteArea;
 $('saveDraw').onclick = saveDraw;
 $('areaName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); saveDraw(); } });
-$('undoPt').onclick = () => { if (draw && draw.pts.length){ draw.pts.pop(); redrawDraw(); } };
+$('undoPt').onclick = () => {
+  if (!draw || !draw.pts.length) return;
+  const t = draw.hist.pop();
+  if (t === undefined || t >= draw.pts.length) draw.pts.pop(); else draw.pts.length = t;
+  redrawDraw();
+};
+$('modePen').onclick = () => setPen(true);
+$('modePan').onclick = () => setPen(false);
+$('magnet').onchange = e => { magnetOn = e.target.checked; setPen(pen); };
+
+/* pekerhendelser for strek-tegning */
+const mc = map.getContainer(), ptrs = new Set();
+let stroking = false, pendingMove = null, raf = 0;
+mc.addEventListener('pointerdown', e => {
+  if (!draw || !pen) return;
+  if (e.target.closest('.leaflet-control, .leaflet-marker-icon')) return;
+  ptrs.add(e.pointerId);
+  if (ptrs.size > 1){ if (stroking) cancelStroke(); return; }
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  stroking = true;
+  try { mc.setPointerCapture(e.pointerId); } catch {}
+  strokeStart(map.mouseEventToLatLng(e));
+});
+mc.addEventListener('pointermove', e => {
+  if (!stroking) return;
+  pendingMove = map.mouseEventToLatLng(e);
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (stroking && pendingMove) strokeMove(pendingMove); pendingMove = null; });
+});
+mc.addEventListener('pointerup', e => {
+  ptrs.delete(e.pointerId);
+  if (!stroking) return;
+  stroking = false;
+  if (pendingMove) strokeMove(pendingMove);
+  pendingMove = null;
+  strokeEnd();
+});
+mc.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); if (stroking) cancelStroke(); });
+addEventListener('keydown', e => { if (e.code === 'Space' && draw && pen && !e.repeat && e.target.tagName !== 'INPUT'){ e.preventDefault(); setPen(false); draw.spacePan = true; } });
+addEventListener('keyup', e => { if (e.code === 'Space' && draw && draw.spacePan){ draw.spacePan = false; setPen(true); } });
 $('cancelDraw').onclick = () => { endDraw(); drawAreaOverlay(); render(); };
 $('exp').onclick = exportFound;
 $('imp').onchange = e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; };
