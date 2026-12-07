@@ -86,6 +86,7 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
 .tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px 14px;border-top:1px solid var(--line)}
 .tools .btn{margin:0}
 .tools button,.tools .btn{min-height:38px;font-size:13px;font-weight:500;padding:0 10px}
+.tools select{width:auto;min-height:38px;font-size:13px;padding:0 8px}
 .tools [aria-pressed=true]{background:var(--soft);border-color:var(--mute)}
 #drawbar{padding:16px 20px 18px;display:grid;gap:12px}
 #drawbar[hidden]{display:none}
@@ -195,6 +196,11 @@ summary{padding:12px 20px;font-weight:600;cursor:pointer;font-size:14px}
     <button id="ghost" type="button" aria-pressed="false">Vis alle gater</button>
     <button id="exp" type="button">Eksporter</button>
     <label class="btn" for="imp">Importer</label><input id="imp" type="file" accept=".json,.txt,.csv,text/plain" hidden>
+    <select id="base" aria-label="Bakgrunnskart">
+      <option value="gra">Bakgrunn: grått kart</option>
+      <option value="foto">Bakgrunn: flyfoto</option>
+      <option value="ingen">Bakgrunn: bare gatene</option>
+    </select>
     <button id="refresh" type="button">Oppdater kartdata</button>
   </div>
 </aside>
@@ -279,12 +285,48 @@ const foundLayers = new Map();
 
 /* ---------- kart ---------- */
 const map = L.map('map', {zoomControl: true, preferCanvas: true}).setView([59.925, 10.76], 12);
-L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark' : 'light'}_nolabels/{z}/{x}/{y}{r}.png`, {
-  subdomains: 'abcd', maxZoom: 20,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-}).addTo(map);
+/* Bakgrunnskart uten stedsnavn. Esri sine grå «base»-kart har ingen etiketter (de ligger i et eget lag vi ikke bruker). */
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const BASES = {
+  gra:   {url: ESRI + `Canvas/World_${dark ? 'Dark' : 'Light'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, maxNativeZoom: 16,
+          attribution: 'Bakgrunn &copy; Esri, HERE, Garmin, &copy; OpenStreetMap-bidragsytere · Gater: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+  foto:  {url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', maxNativeZoom: 19,
+          attribution: 'Flyfoto &copy; Esri, Maxar, Earthstar Geographics · Gater: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+  ingen: null
+};
+let baseKey = readLS('gatesamler.bakgrunn', 'gra'), baseLayer = null, tileOk = 0, tileBad = 0;
+if (!(baseKey in BASES)) baseKey = 'gra';
+const plainG = L.layerGroup();
+function setBase(k, auto = false){
+  baseKey = k; $('base').value = k;
+  if (!auto) try { localStorage.setItem('gatesamler.bakgrunn', JSON.stringify(k)); } catch {}
+  if (baseLayer){ map.removeLayer(baseLayer); baseLayer = null; }
+  tileOk = tileBad = 0;
+  const b = BASES[k];
+  if (b){
+    baseLayer = L.tileLayer(b.url, {maxNativeZoom: b.maxNativeZoom, maxZoom: 20, attribution: b.attribution}).addTo(map);
+    baseLayer.on('tileload', () => tileOk++);
+    baseLayer.on('tileerror', () => {
+      if (++tileBad >= 6 && !tileOk && baseKey === k){
+        setBase('ingen', true);
+        say(span('Bakgrunnskartet kunne ikke lastes, så kartet viser bare gatene. Du kan prøve igjen under «Bakgrunn».', 'old'));
+      }
+    });
+    map.removeLayer(plainG);
+  } else {
+    map.attributionControl.setPrefix('');
+    if (!plainG.getLayers().length) buildPlain();
+    plainG.addTo(map); plainG.eachLayer(l => l.bringToBack());
+  }
+  document.getElementById('map').style.background = k === 'ingen' ? (dark ? '#1b1e22' : '#f4f2ee') : '';
+}
+function buildPlain(){
+  plainG.clearLayers();
+  for (const s of streets) plainG.addLayer(L.polyline(s.s, {renderer: R, weight: 2, color: dark ? '#4a515a' : '#c9ccd1', opacity: 1, interactive: false}));
+}
 if (wide()) map.zoomControl.setPosition('topright');
 const R = L.canvas({padding: .3, tolerance: 7});
+queueMicrotask(() => setBase(baseKey, true));
 const ghostG = L.layerGroup(), foundG = L.layerGroup().addTo(map), hitG = L.layerGroup().addTo(map), drawG = L.layerGroup().addTo(map);
 const fitOpts = max => ({maxZoom: max, padding: [40, 40], paddingTopLeft: wide() ? [410, 40] : [20, 20], paddingBottomRight: wide() ? [40, 40] : [20, innerHeight * .5]});
 
@@ -425,6 +467,7 @@ function prepare(data){
     byKey.get(s.k).push(s);
   }
   G = null;
+  plainG.clearLayers(); if (baseKey === 'ingen'){ buildPlain(); plainG.eachLayer(l => l.bringToBack()); }
   hitG.clearLayers(); foundG.clearLayers(); foundLayers.clear();
   for (const s of streets){
     const h = L.polyline(s.s, {renderer: R, weight: 12, opacity: 0});
@@ -924,6 +967,7 @@ addEventListener('keydown', e => {
   else if (selected){ quiz = false; clearSel(); say(''); }
 });
 $('ghost').onclick = () => toggleGhost(!ghostOn);
+$('base').onchange = e => { setBase(e.target.value); say(''); };
 $('area').onchange = e => setActive(e.target.value);
 $('newArea').onclick = () => startDraw(null);
 $('editArea').onclick = () => { const a = activeArea(); if (a) startDraw(a); };
