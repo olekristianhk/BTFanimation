@@ -279,7 +279,7 @@ function lev(a, b, max){
 /* ---------- tilstand ---------- */
 let streets = [], byKey = new Map(), byName = new Map(), found = readLS(STORE_KEY, {});
 let areas = readLS(AREA_KEY, {list: [], active: ''});
-let G = null, pen = true, magnetOn = true;
+let G = null, pen = true, magnetOn = true, tries = 0;
 let selected = null, selLayer = null, flashLayer = null, ghostOn = false, quiz = false, draw = null, areaLayer = null;
 const foundLayers = new Map();
 
@@ -602,27 +602,50 @@ function suggestions(k){
   }
   return out.sort((a, b) => a[0] - b[0]).slice(0, 4).map(x => x[1]);
 }
+// Når en gate er markert, gjelder svaret bare den gaten.
+function guessSelected(q){
+  const sel = selected, k = key(q), a = activeArea();
+  if (k === sel.k){
+    const before = a ? pool().filter(s => !(s.n in found)).length : 0;
+    add([sel]);
+    const parts = [span('Riktig! ', 'new'), span(sel.n)];
+    if (a && before > 0 && pool().every(s => s.n in found)) parts.push(span(` Nå har du alle gatene i ${a.name}!`, 'new'));
+    say(parts);
+    $('name').value = '';
+    clearSel(); show([sel]);
+    if (quiz) setTimeout(() => { if (quiz && !selected && !draw) pickRandom(true); }, 1400);
+    else quiz = false;
+    return;
+  }
+  tries++;
+  const max = sel.k.length < 6 ? 1 : sel.k.length < 12 ? 2 : 3, other = byKey.get(k);
+  const parts = [];
+  if (lev(k, sel.k, max) <= max) parts.push(span('Nesten! Sjekk stavemåten.', 'miss'));
+  else if (other) parts.push(span(`Nei, den markerte gaten er ikke ${other[0].n}.`, 'miss'));
+  else parts.push(span('Nei, det er ikke den.', 'miss'));
+  if (tries >= 3) parts.push(span(' Trykk «Vis navnet» hvis du vil se svaret.', 'old'));
+  say(parts);
+  $('name').select();
+}
 function guess(raw){
   const q = raw.trim(); if (!q) return;
+  if (selected) return guessSelected(q);
   const k = key(q), hits = byKey.get(k), a = activeArea();
   if (hits){
     const fresh = hits.filter(s => !(s.n in found));
-    const sel = selected, hitSel = sel && hits.includes(sel);
     const outside = a && hits.every(s => !(a.mem && a.mem.has(s.n)));
     if (fresh.length){
       const before = a ? pool().filter(s => !(s.n in found)).length : 0;
       add(fresh);
-      const parts = [span(hitSel ? 'Riktig! ' : 'Ny gate: ', 'new'), span(fresh.map(s => s.n).join(', '))];
+      const parts = [span('Ny gate: ', 'new'), span(fresh.map(s => s.n).join(', '))];
       if (outside) parts.push(span(' (utenfor området)', 'old'));
-      if (sel && !hitSel) parts.push(span(' – men den markerte gaten heter noe annet.', 'old'));
       if (a && before > 0 && pool().every(s => s.n in found)) parts.push(span(` Nå har du alle gatene i ${a.name}!`, 'new'));
       say(parts);
     } else {
       say(span(`Den har du allerede: ${hits[0].n}`, 'old'));
     }
     $('name').value = '';
-    if (hitSel && quiz){ clearSel(); show(hits); setTimeout(() => { if (quiz && !selected && !draw) pickRandom(true); }, 1400); }
-    else if (hitSel || !sel){ quiz = false; clearSel(); show(hits); }
+    quiz = false; show(hits);
     return;
   }
   const sug = suggestions(k);
@@ -657,7 +680,7 @@ function clickStreet(s, at){
 }
 function select(s, keepMsg = false){
   clearSel();
-  selected = s;
+  selected = s; tries = 0;
   selLayer = L.layerGroup(s.s.map(p => L.polyline(p, {renderer: R, weight: 6, color: BLUE, dashArray: '10 7', lineCap: 'round', interactive: false}))).addTo(map);
   $('prompt').textContent = 'Hva heter den markerte gaten?'; $('prompt').classList.add('sel');
   $('selbar').classList.add('on'); $('panel').classList.add('selecting');
